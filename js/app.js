@@ -873,16 +873,28 @@ function initApp() {
     }
   });
 
-  // Debounced resize
+  // Debounced resize & cross-monitor DPR rescaling
   let resizeTimer = null;
-  window.addEventListener('resize', () => {
+  const handleCanvasScale = () => {
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(() => {
       scope?.resize();
       atmosphere?.resize();
       if (isReducedMotion && scope) scope.renderFrame(0);
     }, 150);
-  });
+  };
+  window.addEventListener('resize', handleCanvasScale);
+
+  const watchDprChange = () => {
+    const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+    mq.addEventListener('change', () => {
+      handleCanvasScale();
+      watchDprChange();
+    }, { once: true });
+  };
+  if (typeof window.matchMedia === 'function') {
+    watchDprChange();
+  }
 
   // Range slider & keyboard tuning (Left/Right, Shift=fine 0.1, PageUp/PageDown=1.0)
   if (slider) {
