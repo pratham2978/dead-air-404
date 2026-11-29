@@ -1,7 +1,8 @@
 export const BAND_MIN_TENTHS = 876;
 export const BAND_MAX_TENTHS = 1079;
-export const MIN_STATION_SEPARATION_TENTHS = 8; // > 0.7 MHz separation
-export const BLEED_RADIUS_TENTHS = 8; // ~0.8 MHz adjacent-channel bleed
+export const MIN_STATION_SEPARATION_TENTHS = 8; // 0.8 MHz minimum clearance (satisfies > 0.7 MHz)
+export const MIN_STATION_SEPARATION_MHZ = (MIN_STATION_SEPARATION_TENTHS / 10).toFixed(1);
+export const BLEED_RADIUS_TENTHS = 8; // 0.8 MHz adjacent-channel bleed
 
 export const REAL_STATIONS = Object.freeze([
   {

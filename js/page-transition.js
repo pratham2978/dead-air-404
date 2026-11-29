@@ -1,5 +1,11 @@
+import { MIN_STATION_SEPARATION_MHZ } from './stations.js';
+
 // Short "tune through static" transition between real station pages (<= 220ms, skipped on reduced motion).
 export function initPageTransitions() {
+  for (const el of document.querySelectorAll('[data-clearance-mhz]')) {
+    el.textContent = `${MIN_STATION_SEPARATION_MHZ} MHz`;
+  }
+
   const veil = document.getElementById('static-veil');
   if (!veil) return;
 

@@ -31,7 +31,7 @@ In [`js/generator.js`](js/generator.js) and [`js/filter.js`](js/filter.js):
 2. **Segment Extraction**: Extracts up to 6 segments, max 24 characters each, keeping strictly ASCII `[a-z0-9]`. If nothing usable remains (e.g. `/👻/📻` or `/...`), hashing falls back to the raw input string while using `"static"` as the display word so distinct weird URLs still generate distinct stations.
 3. **Deterministic PRNG**: Hashes the normalized key with `xmur3` into a 32-bit seed and steps `mulberry32` to select:
    - **Callsign** (`KXXX-404` / `WXXX-404`)
-   - **Frequency** (`87.6`–`107.9 MHz`), chosen strictly from channels at least `0.8 MHz` clear of every real station in [`js/stations.js`](js/stations.js) (never within `0.7 MHz`)
+   - **Frequency** (`87.6`–`107.9 MHz`), chosen strictly from channels with at least `0.8 MHz` minimum clearance (`MIN_STATION_SEPARATION_TENTHS = 8`) from every real station in [`js/stations.js`](js/stations.js)
    - **Year silent** (`1968`–`2004`), **Night operator** (36 original names), **Town** (36 original towns), **Broadcast** (44 original 3–5 line templates), and **Closing operator note** (16 notes in recording ink).
 
 ---
