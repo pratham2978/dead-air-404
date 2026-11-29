@@ -55,7 +55,19 @@ export function decodeMorseSequence(sequence) {
 }
 
 export class MorseController {
-  constructor({ panelEl, keyBtn, clearBtn, tapeEl, decodedEl, liveEl, secretEl, audio, onUnlock }) {
+  constructor({
+    panelEl,
+    keyBtn,
+    clearBtn,
+    tapeEl,
+    decodedEl,
+    liveEl,
+    secretEl,
+    lampEl,
+    paperStripEl,
+    audio,
+    onUnlock,
+  }) {
     this.panelEl = panelEl;
     this.keyBtn = keyBtn;
     this.clearBtn = clearBtn;
@@ -63,6 +75,8 @@ export class MorseController {
     this.decodedEl = decodedEl;
     this.liveEl = liveEl;
     this.secretEl = secretEl;
+    this.lampEl = lampEl;
+    this.paperStripEl = paperStripEl;
     this.audio = audio;
     this.onUnlock = onUnlock;
 
@@ -88,6 +102,7 @@ export class MorseController {
       window.clearTimeout(this.letterTimer);
       window.clearTimeout(this.wordTimer);
       this.keyBtn.classList.add('is-active');
+      if (this.lampEl) this.lampEl.classList.add('is-lit');
       this.audio?.setKeyDown(true);
     };
 
@@ -95,6 +110,7 @@ export class MorseController {
       if (!this.isDown) return;
       this.isDown = false;
       this.keyBtn.classList.remove('is-active');
+      if (this.lampEl) this.lampEl.classList.remove('is-lit');
       this.audio?.setKeyDown(false);
 
       const elapsed = performance.now() - this.downTime;
@@ -120,6 +136,7 @@ export class MorseController {
     this.keyBtn.addEventListener('pointerup', pressEnd);
     this.keyBtn.addEventListener('pointercancel', pressEnd);
     this.keyBtn.addEventListener('blur', pressEnd);
+    window.addEventListener('blur', pressEnd);
 
     // Space key ONLY acts as Morse key when the KEY button or Morse panel itself has focus
     this.panelEl.addEventListener('keydown', (e) => {
@@ -153,6 +170,7 @@ export class MorseController {
     this.tapeHistory.push(this.currentSymbol);
     this.currentSymbol = '';
     this.decodedText += ch;
+    this.audio?.playTapeAdvance();
     this.renderTape();
 
     if (this.liveEl) {
@@ -186,6 +204,12 @@ export class MorseController {
     if (this.decodedEl) {
       this.decodedEl.textContent = this.decodedText.trim() || '—';
     }
+    if (this.paperStripEl) {
+      const printed = this.decodedText.trim();
+      this.paperStripEl.textContent = printed || 'READY';
+      const shiftPx = Math.min(28, printed.length * 4);
+      this.paperStripEl.style.transform = `translate3d(${shiftPx}px, 0, 0)`;
+    }
   }
 
   clear() {
@@ -195,6 +219,8 @@ export class MorseController {
     this.currentSymbol = '';
     this.tapeHistory = [];
     this.decodedText = '';
+    this.keyBtn?.classList.remove('is-active');
+    if (this.lampEl) this.lampEl.classList.remove('is-lit');
     this.audio?.setKeyDown(false);
     this.renderTape();
     if (this.liveEl) {
