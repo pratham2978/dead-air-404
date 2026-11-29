@@ -12,6 +12,16 @@
 <!-- Night Operator's Note: If you find dead air, answer on the brass key: .... --- -- . (HOME) or ... --- ... (SOS) -->
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <canvas id="atmosphere-canvas" class="atmosphere-canvas js-only" aria-hidden="true"></canvas>
+  <div class="static-veil js-only" id="static-veil" aria-hidden="true"></div>
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="ink-bleed" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.1" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+    </defs>
+  </svg>
 
   <header class="site-header">
     <div class="header-inner">
@@ -116,12 +126,23 @@
           <p class="dial-instruction" id="dial-hint" data-i18n="dial.hint">Turn the dial to find the last broadcast</p>
 
           <div class="meter-row">
-            <div class="vu-meter">
-              <span class="vu-label" data-i18n="meter.signal">SIGNAL</span>
-              <div class="vu-track" role="presentation">
-                <div class="vu-fill" id="signal-meter-bar"></div>
+            <div class="meter-pair">
+              <div class="vu-meter">
+                <span class="vu-label" data-i18n="meter.signal">SIGNAL</span>
+                <div class="vu-track" role="presentation">
+                  <div class="vu-fill" id="signal-meter-bar"></div>
+                </div>
+                <span class="vu-value" id="signal-percent">0%</span>
               </div>
-              <span class="vu-value" id="signal-percent">0%</span>
+              <div class="magic-eye-wrap" aria-hidden="true" title="Magic-eye tuning tube">
+                <svg id="magic-eye-svg" class="magic-eye-svg" viewBox="0 0 64 64" width="52" height="52">
+                  <circle cx="32" cy="32" r="29" fill="#071108" stroke="#4d3238" stroke-width="3"/>
+                  <path id="magic-eye-glow" d="M 32 32 L 56 16 A 27 27 0 1 1 8 16 Z" fill="#9dff7a" fill-opacity="0.82"/>
+                  <path id="magic-eye-wedge" d="M 32 32 L 50 13 A 27 27 0 0 0 14 13 Z" fill="#071108"/>
+                  <circle cx="32" cy="32" r="7" fill="#1b0f13" stroke="#5c4627" stroke-width="1.5"/>
+                  <circle id="magic-eye-heater" cx="32" cy="32" r="2.6" fill="#ff7d45"/>
+                </svg>
+              </div>
             </div>
             <div class="bleed-badge" id="bleed-indicator" hidden>
               <span data-i18n="bleed.prefix">ADJACENT BLEED:</span>
@@ -252,7 +273,11 @@
           </p>
           <div class="morse-controls">
             <button type="button" class="btn btn--brass" id="morse-key-btn">KEY</button>
+            <span class="morse-lamp" id="morse-lamp" aria-hidden="true"></span>
             <button type="button" class="btn btn--ghost" id="morse-clear-btn" data-i18n="morse.clear">Clear</button>
+          </div>
+          <div class="tape-slot" aria-hidden="true">
+            <div class="tape-strip" id="morse-tape-strip">READY</div>
           </div>
           <div class="morse-readouts">
             <div>
@@ -289,5 +314,6 @@
   </footer>
   <script type="module" src="/js/app.js"></script>
   <script type="module" src="/js/sw-register.js"></script>
+  <script type="module" src="/js/page-transition.js"></script>
 </body>
 </html>

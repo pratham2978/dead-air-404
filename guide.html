@@ -10,6 +10,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="static-veil js-only" id="static-veil" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="header-inner">
@@ -26,9 +27,13 @@
   </header>
 
   <main id="main-content" class="page-main">
-    <section class="station-hero">
+    <section class="station-hero cabinet-panel">
+      <div class="cabinet-rivets" aria-hidden="true">
+        <span class="rivet"></span><span class="rivet"></span>
+        <span class="rivet"></span><span class="rivet"></span>
+      </div>
       <p class="status-badge">HTTP 200 // LIVE RELAY · 94.5 MHz</p>
-      <h1>Operator Field Guide</h1>
+      <h1 class="tape-heading">Operator Field Guide</h1>
       <p>
         Missing addresses are not dead ends—each one maps deterministically to a quiet FM carrier
         hidden between the three working relay stations.
@@ -36,8 +41,8 @@
     </section>
 
     <section class="guide-grid">
-      <article class="guide-card">
-        <h2>1. Tuning the Receiver</h2>
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">1. Tuning the Receiver</h2>
         <p>Drag the knurled brass dial, slide the accessible range control, or use keyboard navigation:</p>
         <ul>
           <li><strong>Left / Right Arrow</strong>: step 0.2 MHz (hold <strong>Shift</strong> for 0.1 MHz fine tuning)</li>
@@ -46,8 +51,8 @@
         </ul>
       </article>
 
-      <article class="guide-card">
-        <h2>2. Reading the Oscilloscope</h2>
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">2. Reading the Oscilloscope</h2>
         <p>
           As your needle approaches the hidden carrier, static softens and the phosphor electron beam
           coalesces into the station's final 3 to 5 lines. Within 0.8 MHz of another channel, faint
@@ -59,8 +64,8 @@
         </p>
       </article>
 
-      <article class="guide-card">
-        <h2>3. Answering in Morse</h2>
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">3. Answering in Morse</h2>
         <p>
           The night operator listens on the brass key. Short taps (&lt; 200 ms) form dots; longer presses
           form dashes. Pause 600 ms between letters.
@@ -83,5 +88,6 @@
     </nav>
   </footer>
   <script type="module" src="/js/sw-register.js"></script>
+  <script type="module" src="/js/page-transition.js"></script>
 </body>
 </html>

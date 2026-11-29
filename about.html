@@ -10,6 +10,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="static-veil js-only" id="static-veil" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="header-inner">
@@ -26,9 +27,13 @@
   </header>
 
   <main id="main-content" class="page-main">
-    <section class="station-hero">
+    <section class="station-hero cabinet-panel">
+      <div class="cabinet-rivets" aria-hidden="true">
+        <span class="rivet"></span><span class="rivet"></span>
+        <span class="rivet"></span><span class="rivet"></span>
+      </div>
       <p class="status-badge">HTTP 200 // LIVE RELAY · 101.3 MHz</p>
-      <h1>Night Watch Log</h1>
+      <h1 class="tape-heading">Night Watch Log</h1>
       <p>
         Long after the town relays closed for winter, the night operator never stopped transmitting the
         way home. Even on unlisted frequencies where maps run out of ink, he keeps a faint carrier warm
@@ -38,8 +43,8 @@
     </section>
 
     <section class="guide-grid">
-      <article class="guide-card">
-        <h2>Deterministic Ghost Synthesis</h2>
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">Deterministic Ghost Synthesis</h2>
         <p>
           Every missing URL is normalized cleanly (query and hash dropped, Unicode NFKC, trailing slashes
           trimmed), filtered for safety, and hashed with <code>xmur3</code> + <code>mulberry32</code>.
@@ -47,8 +52,8 @@
         </p>
       </article>
 
-      <article class="guide-card">
-        <h2>Zero-Dependency Craft</h2>
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">Zero-Dependency Craft</h2>
         <p>
           Built with vanilla HTML, CSS, ES modules, Canvas 2D vector polylines, and synthesized WebAudio
           static—with zero trackers, zero external CDN requests, and full HTTP 404 status compliance on
@@ -68,5 +73,6 @@
     </nav>
   </footer>
   <script type="module" src="/js/sw-register.js"></script>
+  <script type="module" src="/js/page-transition.js"></script>
 </body>
 </html>

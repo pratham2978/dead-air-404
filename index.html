@@ -10,6 +10,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
+  <div class="static-veil js-only" id="static-veil" aria-hidden="true"></div>
 
   <header class="site-header">
     <div class="header-inner">
@@ -26,29 +27,33 @@
   </header>
 
   <main id="main-content" class="page-main">
-    <section class="station-hero">
+    <section class="station-hero cabinet-panel">
+      <div class="cabinet-rivets" aria-hidden="true">
+        <span class="rivet"></span><span class="rivet"></span>
+        <span class="rivet"></span><span class="rivet"></span>
+      </div>
       <p class="status-badge">HTTP 200 // LIVE RELAY · 88.1 MHz</p>
-      <h1>DEAD AIR — Station Index</h1>
+      <h1 class="tape-heading">DEAD AIR — Station Index</h1>
       <p>
         Welcome to the active carrier. Every real page here broadcasts at a fixed FM frequency.
         Any unmapped address hides between them as a silent station waiting on the night band.
       </p>
     </section>
 
-    <section class="station-directory" aria-labelledby="directory-heading">
-      <h2 id="directory-heading">Active Relay Frequencies</h2>
+    <section class="station-directory cabinet-panel" aria-labelledby="directory-heading">
+      <h2 id="directory-heading" class="tape-label">Active Relay Frequencies</h2>
       <ul class="station-cards">
-        <li class="station-card">
+        <li class="station-card dial-glass-card">
           <span class="freq-tag">88.1 MHz · WDAX-FM</span>
           <h3><a href="/">Station Index (Home)</a></h3>
           <p>You are tuned here now. Master index and safe harbor for lost listeners.</p>
         </li>
-        <li class="station-card">
+        <li class="station-card dial-glass-card">
           <span class="freq-tag">94.5 MHz · KFDG-FM</span>
           <h3><a href="/guide.html">Operator Field Guide</a></h3>
           <p>How to operate the tuning dial, read the XY phosphor oscilloscope, and tap Morse replies.</p>
         </li>
-        <li class="station-card">
+        <li class="station-card dial-glass-card">
           <span class="freq-tag">101.3 MHz · WNTE-FM</span>
           <h3><a href="/about.html">Night Watch Log</a></h3>
           <p>Background lore of the night operator, deterministic frequency synthesis, and open credits.</p>
@@ -56,8 +61,8 @@
       </ul>
     </section>
 
-    <section class="sample-ghosts" aria-labelledby="ghost-samples-heading">
-      <h2 id="ghost-samples-heading">Sample Unlisted Frequencies (Real HTTP 404)</h2>
+    <section class="sample-ghosts cabinet-panel" aria-labelledby="ghost-samples-heading">
+      <h2 id="ghost-samples-heading" class="tape-label">Sample Unlisted Frequencies (Real HTTP 404)</h2>
       <p>
         Follow any of these unindexed coordinates to hear a unique dead station generated from its URL path:
       </p>
@@ -75,5 +80,6 @@
     </p>
   </footer>
   <script type="module" src="/js/sw-register.js"></script>
+  <script type="module" src="/js/page-transition.js"></script>
 </body>
 </html>
