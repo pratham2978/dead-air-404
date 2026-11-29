@@ -18,8 +18,39 @@ export class RadioAudioEngine {
     this.noiseSrc = null;
     this.humOsc = null;
     this.humOsc2 = null;
+    this.masterConnected = false;
+    this.disconnectTimer = null;
     this.lastDetentAt = 0;
     this.lastState = { mode: 'static', signal: 0, locked: false, bleed: null, detuneTenths: 10 };
+  }
+
+  connectMaster() {
+    if (!this.ctx || !this.masterGain) return;
+    window.clearTimeout(this.disconnectTimer);
+    this.disconnectTimer = null;
+    if (!this.masterConnected) {
+      this.masterGain.connect(this.ctx.destination);
+      this.masterConnected = true;
+    }
+  }
+
+  disconnectMasterAfterFade() {
+    if (!this.ctx || !this.masterGain) return;
+    window.clearTimeout(this.disconnectTimer);
+    this.disconnectTimer = window.setTimeout(() => {
+      if (this.enabled && !document.hidden) return;
+      if (this.masterConnected) {
+        try {
+          this.masterGain.disconnect();
+        } catch {
+          // Ignore already disconnected
+        }
+        this.masterConnected = false;
+      }
+      if (this.ctx && this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    }, 45);
   }
 
   initContext() {
@@ -33,6 +64,7 @@ export class RadioAudioEngine {
     const master = ctx.createGain();
     master.gain.value = 0;
     master.connect(ctx.destination);
+    this.masterConnected = true;
     this.masterGain = master;
 
     // 2-second seamless pink-filtered noise buffer
@@ -143,6 +175,7 @@ export class RadioAudioEngine {
     if (!this.enabled) {
       const ok = this.initContext();
       if (!ok) return false;
+      this.connectMaster();
       if (this.ctx.state === 'suspended') {
         await this.ctx.resume();
       }
@@ -154,8 +187,9 @@ export class RadioAudioEngine {
 
     this.enabled = false;
     if (this.ctx && this.masterGain) {
-      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.03);
+      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
       this.setKeyDown(false);
+      this.disconnectMasterAfterFade();
     }
     return false;
   }
@@ -270,18 +304,19 @@ export class RadioAudioEngine {
     if (!this.ctx || !this.enabled || !this.masterGain) return;
     if (paused) {
       this.setKeyDown(false);
-      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
-      if (this.ctx.state === 'running') {
-        this.ctx.suspend().catch(() => {});
+      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.015);
+      this.disconnectMasterAfterFade();
+    } else {
+      this.connectMaster();
+      if (this.ctx.state === 'suspended') {
+        this.ctx.resume()
+          .then(() => {
+            if (this.enabled && this.ctx) {
+              this.masterGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.04);
+            }
+          })
+          .catch(() => {});
       }
-    } else if (this.ctx.state === 'suspended') {
-      this.ctx.resume()
-        .then(() => {
-          if (this.enabled && this.ctx) {
-            this.masterGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.04);
-          }
-        })
-        .catch(() => {});
     }
   }
 }
