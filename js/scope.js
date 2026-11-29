@@ -18,11 +18,11 @@ export class AtmosphereField {
     this.reducedMotion = reducedMotion;
     this.lowQuality = lowQuality;
     this.motes = [];
+    this.dimMotes = [];
+    this.brightMotes = [];
     this.width = 0;
     this.height = 0;
-    this.lampLevel = 1;
-    this.scopeGlow = 0.2;
-    this.flickerDip = 0;
+    this._skipFrame = false;
 
     if (this.canvas && this.ctx) {
       this.initMotes();
@@ -31,18 +31,23 @@ export class AtmosphereField {
   }
 
   initMotes() {
-    const count = this.lowQuality ? 20 : 52;
+    const count = this.lowQuality ? 16 : 48;
     this.motes = [];
+    this.dimMotes = [];
+    this.brightMotes = [];
     for (let i = 0; i < count; i += 1) {
-      this.motes.push({
+      const m = {
         x: Math.random(),
         y: Math.random(),
         vx: (Math.random() - 0.5) * 0.008,
         vy: -0.004 - Math.random() * 0.012,
-        r: 0.7 + Math.random() * 1.4,
-        alpha: 0.14 + Math.random() * 0.34,
+        r: 1.2 + Math.random() * 1.6,
+        alpha: 0.14 + Math.random() * 0.3,
         phase: Math.random() * Math.PI * 2,
-      });
+      };
+      this.motes.push(m);
+      if (m.alpha > 0.28) this.brightMotes.push(m);
+      else this.dimMotes.push(m);
     }
   }
 
@@ -62,8 +67,7 @@ export class AtmosphereField {
 
   resize() {
     if (!this.canvas || !this.ctx) return;
-    const maxDpr = this.lowQuality ? 1.5 : 2;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = this.lowQuality ? 0.5 : Math.min(window.devicePixelRatio || 1, 1);
     const w = Math.max(320, window.innerWidth || 1024);
     const h = Math.max(320, window.innerHeight || 768);
     this.canvas.width = Math.round(w * dpr);
@@ -73,50 +77,47 @@ export class AtmosphereField {
     this.height = h;
   }
 
-  renderFrame(dtSec, timeSec, { lampLevel = 1, scopeGlow = 0.2, flickerDip = 0 } = {}) {
+  renderFrame(dtSec, timeSec, { lampLevel = 1, flickerDip = 0 } = {}) {
     if (!this.ctx || this.reducedMotion || !this.width || !this.height) return;
+    if (this.lowQuality) {
+      this._skipCounter = (this._skipCounter || 0) + 1;
+      if (this._skipCounter % 4 !== 0) return;
+    }
     const ctx = this.ctx;
     const { width, height } = this;
+    const stepDt = this.lowQuality ? dtSec * 4 : dtSec;
 
     ctx.clearRect(0, 0, width, height);
 
     const effectiveLamp = clamp(lampLevel * (1 - flickerDip * 0.32), 0.08, 1);
 
-    // Warm desk work-lamp cone across the cabinet
-    const cone = ctx.createRadialGradient(
-      width * 0.5,
-      height * 0.06,
-      10,
-      width * 0.5,
-      height * 0.42,
-      Math.max(width, height) * 0.62,
-    );
-    cone.addColorStop(0, `rgba(240, 179, 92, ${(0.09 * effectiveLamp).toFixed(3)})`);
-    cone.addColorStop(0.5, `rgba(157, 255, 122, ${(0.025 * scopeGlow * effectiveLamp).toFixed(3)})`);
-    cone.addColorStop(1, 'rgba(18, 9, 12, 0)');
-    ctx.fillStyle = cone;
-    ctx.fillRect(0, 0, width, height);
-
-    // Drifting dust motes caught inside the lamp cone
+    ctx.save();
     for (let i = 0; i < this.motes.length; i += 1) {
       const m = this.motes[i];
-      m.x += (m.vx + Math.sin(timeSec * 0.35 + m.phase) * 0.004) * dtSec;
-      m.y += m.vy * dtSec;
+      m.x += (m.vx + Math.sin(timeSec * 0.35 + m.phase) * 0.004) * stepDt;
+      m.y += m.vy * stepDt;
       if (m.y < -0.02) m.y = 1.02;
       if (m.x < -0.02) m.x = 1.02;
       if (m.x > 1.02) m.x = -0.02;
-
-      const px = m.x * width;
-      const py = m.y * height;
-      const distCenter = Math.abs(m.x - 0.5) * 2;
-      const coneFade = Math.max(0.1, 1 - distCenter * 0.85);
-      const a = m.alpha * effectiveLamp * coneFade;
-
-      ctx.fillStyle = `rgba(241, 224, 195, ${a.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(px, py, m.r, 0, Math.PI * 2);
-      ctx.fill();
     }
+
+    ctx.fillStyle = '#f1e0c3';
+    ctx.globalAlpha = 0.16 * effectiveLamp;
+    ctx.beginPath();
+    for (let i = 0; i < this.dimMotes.length; i += 1) {
+      const m = this.dimMotes[i];
+      ctx.rect(m.x * width, m.y * height, m.r, m.r);
+    }
+    ctx.fill();
+
+    ctx.globalAlpha = 0.32 * effectiveLamp;
+    ctx.beginPath();
+    for (let i = 0; i < this.brightMotes.length; i += 1) {
+      const m = this.brightMotes[i];
+      ctx.rect(m.x * width, m.y * height, m.r, m.r);
+    }
+    ctx.fill();
+    ctx.restore();
   }
 }
 
@@ -128,14 +129,15 @@ export class PhosphorScope {
     this.lowQuality = (navigator.hardwareConcurrency || 8) <= 4;
     this.phase = 0;
 
-    // Offscreen phosphor persistence buffer
     this.persistCanvas = document.createElement('canvas');
     this.persistCtx = this.persistCanvas.getContext('2d');
+    this.graticuleCanvas = document.createElement('canvas');
+    this.graticuleCtx = this.graticuleCanvas.getContext('2d');
 
     this.state = {
       freqText: '89.5',
       signal: 0,
-      mode: 'static', // 'static' | 'dead' | 'real'
+      mode: 'static',
       locked: false,
       deadStation: null,
       realStation: null,
@@ -166,7 +168,7 @@ export class PhosphorScope {
 
   resize() {
     if (!this.canvas || !this.ctx) return;
-    const maxDpr = this.lowQuality ? 1.5 : 2;
+    const maxDpr = this.lowQuality ? 1 : 1.5;
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const logicalW = 560;
     const logicalH = 310;
@@ -174,13 +176,40 @@ export class PhosphorScope {
     this.width = logicalW;
     this.height = logicalH;
 
-    this.canvas.width = Math.round(logicalW * dpr);
-    this.canvas.height = Math.round(logicalH * dpr);
+    const pxW = Math.round(logicalW * dpr);
+    const pxH = Math.round(logicalH * dpr);
+
+    this.canvas.width = pxW;
+    this.canvas.height = pxH;
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    this.persistCanvas.width = this.canvas.width;
-    this.persistCanvas.height = this.canvas.height;
+    this.persistCanvas.width = pxW;
+    this.persistCanvas.height = pxH;
     this.persistCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Pre-render CRT background & graticule once
+    this.graticuleCanvas.width = pxW;
+    this.graticuleCanvas.height = pxH;
+    const gctx = this.graticuleCtx;
+    if (gctx) {
+      gctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      gctx.fillStyle = '#060e06';
+      gctx.fillRect(0, 0, logicalW, logicalH);
+      gctx.strokeStyle = 'rgba(157, 255, 122, 0.08)';
+      gctx.lineWidth = 1;
+      gctx.beginPath();
+      for (let i = 1; i < 8; i += 1) {
+        const x = (logicalW / 8) * i;
+        gctx.moveTo(x, 0);
+        gctx.lineTo(x, logicalH);
+      }
+      for (let j = 1; j < 5; j += 1) {
+        const y = (logicalH / 5) * j;
+        gctx.moveTo(0, y);
+        gctx.lineTo(logicalW, y);
+      }
+      gctx.stroke();
+    }
   }
 
   setState(nextState) {
@@ -188,31 +217,6 @@ export class PhosphorScope {
     if (this.reducedMotion) {
       this.renderFrame(0);
     }
-  }
-
-  drawGraticule(ctx) {
-    const { width, height } = this;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(157, 255, 122, 0.08)';
-    ctx.lineWidth = 1;
-
-    const cols = 8;
-    const rows = 5;
-    for (let i = 1; i < cols; i += 1) {
-      const x = (width / cols) * i;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-    for (let j = 1; j < rows; j += 1) {
-      const y = (height / rows) * j;
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(width, y);
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   lissajousPoint(normT, time, intensity = 1) {
@@ -224,7 +228,7 @@ export class PhosphorScope {
     return [x, y];
   }
 
-  // Draws speed-dependent phosphor beam strokes (slower segments burn brighter)
+  // Batched fast phosphor strokes with double-draw bloom & speed-dependent highlight pass
   drawVectorLine(
     ctx,
     text,
@@ -248,20 +252,12 @@ export class PhosphorScope {
   ) {
     const rawStr = String(text || '');
     const step = charW * 1.24;
-
-    // Reveal character-by-character from static glyphs
     const lineStart = (lineIndex / Math.max(1, totalLines)) * 0.68;
     const lineProgress = clamp((decodeRatio - lineStart) / 0.32, 0, 1);
     const revealedCount = Math.floor(rawStr.length * lineProgress);
 
-    ctx.save();
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    const useBlur = !this.lowQuality && !this.reducedMotion;
-    if (useBlur) {
-      ctx.shadowColor = color;
-      ctx.shadowBlur = alpha > 0.65 ? (5 + focusPull * 11) : 2;
-    }
+    const normalSegs = [];
+    const slowSegs = [];
 
     let cursorX = x;
     const totalChars = Math.max(1, rawStr.length);
@@ -299,12 +295,19 @@ export class PhosphorScope {
           let px1 = cursorX + nx1 * charW + lineDriftX + jx1;
           let py1 = ((y + ny1 * charH + lineDriftY + jy1 + vOffset) % this.height + this.height) % this.height;
 
-          // Point-set interpolation from Lissajous carrier into glyph polyline
           if (morphFactor < 0.999) {
             const normT0 = ((lineIndex * 0.19) + (i / totalChars) + p * 0.01) % 1;
             const normT1 = (normT0 + 0.015) % 1;
-            const [lx0, ly0] = this.lissajousPoint(normT0, time, 1);
-            const [lx1, ly1] = this.lissajousPoint(normT1, time, 1);
+            const t0 = normT0 * Math.PI * 2;
+            const t1 = normT1 * Math.PI * 2;
+            const halfW = this.width * 0.34;
+            const halfH = this.height * 0.24;
+            const cx = this.width * 0.5;
+            const cy = this.height * 0.5;
+            const lx0 = cx + Math.sin(t0 * 2 + time * 0.7) * halfW;
+            const ly0 = cy + Math.sin(t0 * 3 + time * 1.1) * halfH;
+            const lx1 = cx + Math.sin(t1 * 2 + time * 0.7) * halfW;
+            const ly1 = cy + Math.sin(t1 * 3 + time * 1.1) * halfH;
             px0 = lx0 + (px0 - lx0) * morphFactor;
             py0 = ly0 + (py0 - ly0) * morphFactor;
             px1 = lx1 + (px1 - lx1) * morphFactor;
@@ -313,29 +316,56 @@ export class PhosphorScope {
 
           if (Math.abs(py1 - py0) > this.height * 0.5) continue;
 
-          // Slower electron beam transit yields brighter phosphor burn
-          const segLen = Math.hypot(px1 - px0, py1 - py0);
-          const speedBoost = clamp(0.7 + 4.5 / (segLen + 2.2), 0.55, 1.25);
-
-          ctx.strokeStyle = color;
-          ctx.globalAlpha = clamp(alpha * speedBoost, 0.08, 1);
-          ctx.lineWidth = (alpha > 0.7 ? 1.55 : 1.15) * (0.85 + speedBoost * 0.25);
-
-          ctx.beginPath();
-          ctx.moveTo(px0, py0);
-          ctx.lineTo(px1, py1);
-          ctx.stroke();
-
-          // Soft bloom pass on lowQuality or focus pull
-          if (focusPull > 0.05 || (!useBlur && alpha > 0.65)) {
-            ctx.globalAlpha = clamp(alpha * (0.18 + focusPull * 0.22), 0.04, 0.45);
-            ctx.lineWidth = 3.2 + focusPull * 4;
-            ctx.stroke();
+          const dxSeg = px1 - px0;
+          const dySeg = py1 - py0;
+          if (dxSeg * dxSeg + dySeg * dySeg < 42.25) {
+            slowSegs.push(px0, py0, px1, py1);
+          } else {
+            normalSegs.push(px0, py0, px1, py1);
           }
         }
       }
       cursorX += step;
     }
+
+    if (normalSegs.length === 0 && slowSegs.length === 0) return;
+
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    const traceBatch = (segs) => {
+      ctx.beginPath();
+      for (let i = 0; i < segs.length; i += 4) {
+        ctx.moveTo(segs[i], segs[i + 1]);
+        ctx.lineTo(segs[i + 2], segs[i + 3]);
+      }
+      ctx.stroke();
+    };
+
+    // Fast outer phosphor bloom pass (skip on lowQuality to keep CPU budget well over 30 fps)
+    if (!this.reducedMotion && !this.lowQuality && (alpha > 0.5 || focusPull > 0.05)) {
+      ctx.globalAlpha = clamp(alpha * (0.16 + focusPull * 0.24), 0.04, 0.42);
+      ctx.lineWidth = 4.2 + focusPull * 5;
+      if (normalSegs.length) traceBatch(normalSegs);
+      if (slowSegs.length) traceBatch(slowSegs);
+    }
+
+    // Main core beam (normal speed)
+    if (normalSegs.length) {
+      ctx.globalAlpha = clamp(alpha * 0.86, 0.08, 1);
+      ctx.lineWidth = alpha > 0.7 ? 1.5 : 1.15;
+      traceBatch(normalSegs);
+    }
+
+    // Slower segments / corners burn brighter
+    if (slowSegs.length) {
+      ctx.globalAlpha = clamp(alpha * 1.12, 0.12, 1);
+      ctx.lineWidth = alpha > 0.7 ? 1.8 : 1.3;
+      traceBatch(slowSegs);
+    }
+
     ctx.restore();
   }
 
@@ -343,30 +373,32 @@ export class PhosphorScope {
     const { width, height } = this;
     ctx.save();
     ctx.strokeStyle = '#9dff7a';
-    ctx.globalAlpha = 0.25 + 0.38 * intensity;
-    ctx.lineWidth = 1.3;
-    if (!this.lowQuality && !this.reducedMotion) {
-      ctx.shadowColor = '#9dff7a';
-      ctx.shadowBlur = 5;
-    }
+    ctx.lineJoin = 'round';
 
     const cx = width * 0.5;
     const cy = height * 0.5;
     ctx.beginPath();
-    const steps = this.lowQuality ? 64 : 96;
+    const steps = this.lowQuality ? 56 : 80;
     for (let i = 0; i <= steps; i += 1) {
       const t = (i / steps) * Math.PI * 2;
-      const noise = this.reducedMotion ? 0 : (Math.random() - 0.5) * 12 * intensity;
+      const noise = this.reducedMotion ? 0 : (Math.random() - 0.5) * 11 * intensity;
       const x = cx + (Math.sin(t * 2 + time * 0.7) * (width * 0.34) + noise) * xScale;
       const y = cy + (Math.sin(t * 3 + time * 1.1) * (height * 0.24) + noise * 0.6) * yScale;
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
+
+    // Outer bloom + crisp core
+    ctx.globalAlpha = 0.14 * intensity;
+    ctx.lineWidth = 4;
+    ctx.stroke();
+    ctx.globalAlpha = 0.28 + 0.38 * intensity;
+    ctx.lineWidth = 1.35;
     ctx.stroke();
 
-    // Phosphor noise sparkle & scanline hash
     if (!this.reducedMotion) {
       ctx.globalAlpha = 0.2 * intensity;
+      ctx.lineWidth = 1.1;
       ctx.beginPath();
       const baseY = height * 0.84;
       for (let x = 20; x <= width - 20; x += 10) {
@@ -376,17 +408,19 @@ export class PhosphorScope {
       }
       ctx.stroke();
 
-      const sparkles = this.lowQuality ? 5 : 11;
+      const sparkles = this.lowQuality ? 4 : 9;
       ctx.fillStyle = '#9dff7a';
+      ctx.globalAlpha = 0.26 * intensity;
+      ctx.beginPath();
       for (let s = 0; s < sparkles; s += 1) {
-        ctx.globalAlpha = (0.12 + Math.random() * 0.25) * intensity;
-        ctx.fillRect(
+        ctx.rect(
           14 + Math.random() * (width - 28),
           14 + Math.random() * (height - 28),
           1.5,
           1.5,
         );
       }
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -397,14 +431,8 @@ export class PhosphorScope {
     const cy = height * 0.5;
     ctx.save();
     ctx.strokeStyle = '#d8ffca';
-    ctx.globalAlpha = 0.85 * Math.sin(strength * Math.PI);
-    ctx.lineWidth = 1.9;
-    if (!this.lowQuality) {
-      ctx.shadowColor = '#9dff7a';
-      ctx.shadowBlur = 10;
-    }
     ctx.beginPath();
-    for (let x = 24; x <= width - 24; x += 3) {
+    for (let x = 24; x <= width - 24; x += 4) {
       const u = (x - 24) / (width - 48);
       const syllable =
         Math.sin(u * Math.PI * 5 + time * 4) * 0.45
@@ -415,13 +443,19 @@ export class PhosphorScope {
       if (x === 24) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
+    const envAlpha = Math.sin(strength * Math.PI);
+    ctx.globalAlpha = 0.24 * envAlpha;
+    ctx.lineWidth = 5;
+    ctx.stroke();
+    ctx.globalAlpha = 0.88 * envAlpha;
+    ctx.lineWidth = 1.9;
     ctx.stroke();
     ctx.restore();
   }
 
   renderFrame(time) {
     const ctx = this.ctx;
-    const pctx = this.persistCtx;
+    const pctx = this.lowQuality ? this.ctx : this.persistCtx;
     if (!ctx || !pctx) return;
     const { width, height } = this;
 
@@ -441,13 +475,12 @@ export class PhosphorScope {
       syncGlitch = 0,
     } = this.state;
 
-    // Phosphor decay into offscreen persistence buffer
-    if (this.reducedMotion) {
+    if (this.reducedMotion || this.lowQuality) {
       pctx.clearRect(0, 0, width, height);
     } else {
       pctx.save();
       pctx.globalCompositeOperation = 'destination-out';
-      pctx.fillStyle = this.lowQuality ? 'rgba(0, 0, 0, 0.34)' : 'rgba(0, 0, 0, 0.23)';
+      pctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
       pctx.fillRect(0, 0, width, height);
       pctx.restore();
     }
@@ -455,7 +488,6 @@ export class PhosphorScope {
     const cx = width * 0.5;
     const cy = height * 0.5;
 
-    // Power-down dot collapse overrides normal trace cleanly
     if (powerDownProgress > 0 && !this.reducedMotion) {
       const p = powerDownProgress;
       pctx.save();
@@ -479,7 +511,6 @@ export class PhosphorScope {
       }
       pctx.restore();
     } else if (coldOpenProgress < 1 && !this.reducedMotion) {
-      // Cold open: center dot -> horizontal line -> expanding carrier
       pctx.save();
       pctx.strokeStyle = '#9dff7a';
       pctx.fillStyle = '#d8ffca';
@@ -504,16 +535,10 @@ export class PhosphorScope {
       }
       pctx.restore();
     } else if (ghostEnvelope > 0 && !this.reducedMotion) {
-      // One-time haunting human-voice envelope
       this.drawGhostVoiceEnvelope(pctx, time, ghostEnvelope);
     } else if (mode === 'real' && realStation) {
       pctx.save();
       pctx.strokeStyle = '#9dff7a';
-      pctx.lineWidth = 2;
-      if (!this.lowQuality && !this.reducedMotion) {
-        pctx.shadowColor = '#9dff7a';
-        pctx.shadowBlur = 9;
-      }
       pctx.beginPath();
       for (let x = 28; x <= width - 28; x += 4) {
         const norm = (x - 28) / (width - 56);
@@ -521,6 +546,11 @@ export class PhosphorScope {
         if (x === 28) pctx.moveTo(x, y);
         else pctx.lineTo(x, y);
       }
+      pctx.globalAlpha = 0.22;
+      pctx.lineWidth = 4.5;
+      pctx.stroke();
+      pctx.globalAlpha = 0.95;
+      pctx.lineWidth = 2;
       pctx.stroke();
       pctx.restore();
 
@@ -589,7 +619,6 @@ export class PhosphorScope {
         });
       }
 
-      // Single focus-pull ring on lock settle
       if (focusPull > 0.04 && !this.reducedMotion) {
         pctx.save();
         pctx.strokeStyle = '#9dff7a';
@@ -601,7 +630,6 @@ export class PhosphorScope {
         pctx.restore();
       }
     } else {
-      // Static dead air between stations
       this.drawNoiseCarrier(pctx, 1, time);
       this.drawVectorLine(pctx, `BAND ${freqText} MHZ // DEAD AIR`, 26, 28, 8.4, 14, {
         jitter: this.reducedMotion ? 0 : 1.5,
@@ -621,7 +649,6 @@ export class PhosphorScope {
       }
     }
 
-    // Adjacent-channel bleed fragment (~0.8 MHz)
     if (bleed && bleed.strength > 0.05 && coldOpenProgress >= 1 && powerDownProgress === 0) {
       const bAlpha = Math.min(0.45, bleed.strength * 0.48);
       const bx = 26 + (this.reducedMotion ? 0 : Math.sin(time * 1.7) * 8);
@@ -635,19 +662,20 @@ export class PhosphorScope {
       });
     }
 
-    // Composite clean CRT dark glass + graticule + offscreen persistence buffer
-    ctx.fillStyle = '#060e06';
-    ctx.fillRect(0, 0, width, height);
-    this.drawGraticule(ctx);
+    // In lowQuality mode, persistence already rendered directly onto ctx over CSS CRT graticule (0 blits!)
+    if (this.lowQuality) {
+      return;
+    }
+
+    // Normal mode: composite offscreen persistence buffer & tearing strips over transparent CRT glass
+    ctx.clearRect(0, 0, width, height);
 
     const glitchShiftX = (!this.reducedMotion && syncGlitch > 0) ? (Math.random() - 0.5) * 16 * syncGlitch : 0;
     ctx.drawImage(this.persistCanvas, glitchShiftX, 0, width, height);
 
-    // Subtle horizontal tearing bands when detuned
     if (!this.reducedMotion && mode === 'dead' && signal < 0.72) {
-      const tearCount = this.lowQuality ? 1 : 2;
       const detune = 1 - signal;
-      for (let t = 0; t < tearCount; t += 1) {
+      for (let t = 0; t < 2; t += 1) {
         const sy = Math.floor(((Math.sin(time * 3.7 + t * 2.1) * 0.5 + 0.5) * (height - 22)));
         const sh = 14;
         const dx = Math.sin(time * 13 + t * 5) * 10 * detune;

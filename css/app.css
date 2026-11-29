@@ -70,7 +70,7 @@ body {
   padding-right: env(safe-area-inset-right, 0px);
   background-color: var(--bg-void);
   background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(122, 74, 43, 0.16) 0%, transparent 58%),
+    radial-gradient(ellipse at 50% 6%, rgba(240, 179, 92, 0.14) 0%, transparent 56%),
     radial-gradient(circle at 20% 85%, rgba(65, 29, 36, 0.25) 0%, transparent 50%),
     repeating-linear-gradient(
       0deg,
@@ -458,18 +458,16 @@ h2 {
 .cabinet {
   position: relative;
   overflow-x: clip;
-  background:
-    radial-gradient(circle at 80% 18%, rgba(240, 179, 92, calc(0.06 * var(--lamp-level))) 0%, transparent 45%),
-    linear-gradient(180deg, #241419 0%, #170c10 100%);
+  background: linear-gradient(180deg, #241419 0%, #170c10 100%);
   border: 3px solid #4d3238;
   padding: 1.15rem;
   box-shadow:
     inset 0 2px 0 rgba(241, 230, 214, 0.1),
     inset 0 0 36px rgba(0, 0, 0, 0.65),
-    0 0 42px rgba(157, 255, 122, calc(0.14 * var(--scope-glow))),
     0 18px 42px rgba(0, 0, 0, 0.72);
   transform: translate3d(calc(var(--parallax-x) * 0.4), calc(var(--parallax-y) * 0.4), 0);
-  transition: opacity 420ms ease, filter 420ms ease;
+  will-change: transform;
+  transition: opacity 420ms ease;
 }
 
 .cabinet.is-cold-dim {
@@ -486,12 +484,11 @@ h2 {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: radial-gradient(
-    ellipse at 72% 42%,
-    rgba(157, 255, 122, calc(0.09 * var(--scope-glow))) 0%,
-    transparent 55%
-  );
-  opacity: var(--lamp-level);
+  background:
+    radial-gradient(circle at 80% 18%, rgba(240, 179, 92, 0.06) 0%, transparent 45%),
+    radial-gradient(ellipse at 72% 42%, rgba(157, 255, 122, 0.09) 0%, transparent 55%);
+  opacity: calc(var(--scope-glow) * var(--lamp-level));
+  will-change: opacity;
 }
 
 /* Corner Rivets */
@@ -680,19 +677,29 @@ h2 {
 .dial-window {
   position: relative;
   padding: 0.8rem 0.85rem 0.7rem;
-  background:
-    radial-gradient(
-      ellipse at 50% 40%,
-      rgba(240, 179, 92, calc(0.24 * var(--filament-warmth) * var(--lamp-level))) 0%,
-      transparent 70%
-    ),
-    linear-gradient(180deg, #1b1209 0%, #2a1c0d 45%, #160e07 100%);
+  background: linear-gradient(180deg, #1b1209 0%, #2a1c0d 45%, #160e07 100%);
   border: 3px solid #3c291f;
   box-shadow:
     inset 0 4px 16px rgba(0, 0, 0, 0.9),
-    inset 0 0 28px rgba(240, 179, 92, calc(0.2 * var(--filament-warmth)));
+    inset 0 0 24px rgba(240, 179, 92, 0.14);
   overflow: hidden;
   transform: translate3d(calc(var(--parallax-x) * 0.7), calc(var(--parallax-y) * 0.7), 0);
+  will-change: transform;
+  contain: layout paint;
+}
+
+.dial-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    rgba(240, 179, 92, 0.24) 0%,
+    transparent 70%
+  );
+  opacity: calc(var(--filament-warmth) * var(--lamp-level));
+  will-change: opacity;
 }
 
 .dial-window::after {
@@ -983,14 +990,31 @@ input[type="range"] {
   border: 3px solid #413034;
   box-shadow:
     inset 0 2px 14px rgba(0, 0, 0, 0.85),
-    0 0 28px rgba(157, 255, 122, calc(0.22 * var(--scope-glow))),
+    0 0 22px rgba(157, 255, 122, 0.14),
     0 6px 18px rgba(0, 0, 0, 0.55);
-  transform: translate3d(var(--parallax-x), var(--parallax-y), 0) scale(1);
-  transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 350ms ease;
+  transform: translate3d(var(--parallax-x), var(--parallax-y), 0);
+  will-change: transform;
+  contain: layout paint;
 }
 
-.cabinet.is-locked-zoom .crt-bezel {
-  transform: translate3d(var(--parallax-x), var(--parallax-y), 0) scale(1.032);
+.crt-screen-wrap {
+  position: relative;
+  width: 100%;
+  background-color: var(--bg-crt);
+  background-image:
+    linear-gradient(to right, rgba(157, 255, 122, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(157, 255, 122, 0.07) 1px, transparent 1px);
+  background-size: 12.5% 20%;
+  border: 2px solid #283628;
+  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.92);
+  overflow: hidden;
+  transform: scale(1);
+  transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.cabinet.is-locked-zoom .crt-screen-wrap {
+  transform: scale(1.032);
 }
 
 .crt-header {
@@ -1020,14 +1044,7 @@ input[type="range"] {
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5);
 }
 
-.crt-screen-wrap {
-  position: relative;
-  width: 100%;
-  background: var(--bg-crt);
-  border: 2px solid #283628;
-  box-shadow: inset 0 0 32px rgba(0, 0, 0, 0.92);
-  overflow: hidden;
-}
+/* Clean up duplicate block replaced above */
 
 #scope-canvas {
   display: block;
@@ -1542,7 +1559,7 @@ input[type="range"] {
     opacity: 1 !important;
   }
 
-  .cabinet.is-locked-zoom .crt-bezel {
+  .cabinet.is-locked-zoom .crt-screen-wrap {
     transform: none !important;
   }
 

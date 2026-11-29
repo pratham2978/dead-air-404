@@ -11,7 +11,12 @@ import { REAL_STATIONS, MIN_STATION_SEPARATION_TENTHS } from '../js/stations.js'
 import { NEUTRAL_WORDS, isWordFiltered } from '../js/filter.js';
 import { suggestRealStations } from '../js/did-you-mean.js';
 import { VECTOR_GLYPHS } from '../js/vector-font.js';
-import { decodeMorseSequence } from '../js/morse.js';
+import {
+  DOT_THRESHOLD_MS,
+  LETTER_GAP_MS,
+  WORD_GAP_MS,
+  decodeMorseSequence,
+} from '../js/morse.js';
 import { TRANSLATIONS } from '../js/i18n.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -208,7 +213,10 @@ test('no unsafe DOM sinks exist in client scripts', () => {
   }
 });
 
-test('morse decoder resolves HOME and SOS sequences', () => {
+test('morse decoder resolves HOME and SOS sequences and exact timing constants', () => {
+  assert.equal(DOT_THRESHOLD_MS, 200);
+  assert.equal(LETTER_GAP_MS, 600);
+  assert.equal(WORD_GAP_MS, 1400);
   assert.equal(decodeMorseSequence('.... --- -- .'), 'HOME');
   assert.equal(decodeMorseSequence('... --- ...'), 'SOS');
   assert.equal(decodeMorseSequence('.... --- -- . / ... --- ...'), 'HOME SOS');
@@ -218,4 +226,57 @@ test('translations share identical keys across en, hi, mr', () => {
   const enKeys = Object.keys(TRANSLATIONS.en).sort();
   assert.deepEqual(Object.keys(TRANSLATIONS.hi).sort(), enKeys);
   assert.deepEqual(Object.keys(TRANSLATIONS.mr).sort(), enKeys);
+});
+
+test('determinism across repeated runs and low collision rate over 5,000 paths', () => {
+  const seen = new Set();
+  for (let i = 0; i < 5000; i += 1) {
+    const p = `/sector-${i % 37}/relay-${i}/echo-${(i * 13) % 997}`;
+    const a = generateDeadStation(p);
+    const b = generateDeadStation(p);
+    const c = generateDeadStation(p);
+    assert.deepEqual(a, b);
+    assert.deepEqual(b, c);
+    seen.add(`${a.callsign}@${a.freqTenths}`);
+  }
+  const uniqueRate = seen.size / 5000;
+  assert.ok(uniqueRate > 0.99, `expected >99% unique callsign@freq across 5000 paths, got ${(uniqueRate * 100).toFixed(2)}%`);
+});
+
+test('fuzz 10,000 random and hostile paths without throwing or leaking unsafe chars', () => {
+  const hostilePayloads = [
+    '<script>alert(1)</script>',
+    '%3Cimg%20src%3Dx%20onerror%3Dalert(1)%3E',
+    '../../../etc/passwd',
+    '\0\0\0',
+    '%E0%A4%A',
+    '👻📻🕯️',
+    'مرحبا/שלום/\u202E',
+    'f4ck/fuuuuck/shiiiit/b111tch',
+    'a'.repeat(5000),
+    '/'.repeat(2000),
+  ];
+
+  const start = Date.now();
+  for (let i = 0; i < 10000; i += 1) {
+    const raw = i < hostilePayloads.length
+      ? `/${hostilePayloads[i]}`
+      : `/${hostilePayloads[i % hostilePayloads.length]}/${i}/${(i * 7919).toString(36)}`;
+    const st = generateDeadStation(raw);
+
+    assert.ok(st.freqTenths >= 876 && st.freqTenths <= 1079);
+    for (const real of REAL_STATIONS) {
+      assert.ok(Math.abs(st.freqTenths - real.freqTenths) >= MIN_STATION_SEPARATION_TENTHS);
+    }
+
+    for (const word of st.pathWords) {
+      assert.match(word, /^[a-z0-9]{1,24}$/);
+      assert.equal(isWordFiltered(word), false);
+    }
+
+    const displayJoined = [st.callsign, st.town, st.operator, ...st.lines].join('\n');
+    assert.equal(/[<>&\0\u0001-\u0009\u000b-\u001f\u007f\u202E]/.test(displayJoined), false);
+  }
+  const elapsedMs = Date.now() - start;
+  assert.ok(elapsedMs < 8000, `10k fuzz too slow: ${elapsedMs}ms`);
 });

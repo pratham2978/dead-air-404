@@ -45,7 +45,7 @@ In [`js/generator.js`](js/generator.js) and [`js/filter.js`](js/filter.js):
 
 ---
 
-## Local Run & Verification
+## How to Verify (Local & Deployed)
 
 Start the local static server (mirrors Cloudflare/Netlify `404-page` behavior with real HTTP status codes):
 
@@ -53,13 +53,20 @@ Start the local static server (mirrors Cloudflare/Netlify `404-page` behavior wi
 node scripts/dev-server.mjs --port 4040
 ```
 
-Run the Node unit & hostile-path security test suite:
+Run the full automated test & audit suite (unit/fuzz tests, HTTP `404`/`200` verification, Playwright Chromium + Firefox + WebKit E2E, `axe-core`, 4x CPU throttle FPS, 60s heap check, and Lighthouse on temporary `/_preview.html`):
 
 ```bash
-node --test tests/generator.test.mjs
+npm test
 ```
 
-Verify HTTP status codes locally or on a deployed host (`https://HOST`):
+Run the exact same suite and `curl` route check against a deployed `https://HOST` URL:
+
+```bash
+bash scripts/verify-404.sh https://HOST
+BASE_URL=https://HOST npm test
+```
+
+Or verify HTTP headers directly with `curl`:
 
 ```bash
 curl -I http://127.0.0.1:4040/
@@ -68,7 +75,7 @@ curl -I http://127.0.0.1:4040/deep/lost/page
 curl -I "http://127.0.0.1:4040/a/b/c?x=1"
 ```
 
-Expected statuses: `200 OK` on `/`, `/guide.html`, and `/about.html`; `404 Not Found` on `/ghost`, `/deep/lost/page`, and `/a/b/c?x=1`.
+Expected statuses: `200 OK` on `/`, `/guide.html`, and `/about.html`; `404 Not Found` on `/ghost`, `/deep/lost/page`, and `/a/b/c?x=1`. See [`TEST-REPORT.md`](TEST-REPORT.md) for the recorded run table and commit hash.
 
 ---
 
@@ -108,7 +115,7 @@ All stylesheet, script, font, and route URLs are root-absolute (`/css/app.css`, 
 - **Log of Lost Stations (`js/station-log.js`)**: Stores up to 50 found `{ callsign, seedId, frequency }` records in `localStorage` inside `try/catch` (never raw URLs).
 - **Screenshot Export (`js/scope.js`)**: Exports the phosphor scope canvas with a callsign/frequency footer caption via `canvas.toBlob(..., 'image/png')`.
 - **Three-Language UI (`js/i18n.js`)**: `EN / हिन्दी / मराठी` toggle persisted in `localStorage`, setting `<html lang>` and lazy-loading `/css/devanagari-font.css` (`fonts/noto-sans-devanagari-subset.woff2`) only when Hindi or Marathi is selected.
-- **Service Worker (`sw.js`)**: Network-first navigation preserving real server `404`s; offline fallback serves cached `200` for `REAL_ROUTES` (`/`, `/index.html`, `/guide.html`, `/about.html`) and constructs a true `404` `Response` from cached `/404.html` for all other routes (`dead-air-v1` cache).
+- **Service Worker (`sw.js`)**: Network-first navigation preserving real server `404`s; offline fallback serves cached `200` for `REAL_ROUTES` (`/`, `/index.html`, `/guide.html`, `/about.html`) and constructs a true `404` `Response` from cached `/404.html` for all other routes (`dead-air-v3` cache).
 
 ---
 
@@ -135,7 +142,7 @@ Full phase-by-phase breakdown is recorded in [`AI-LOG.md`](AI-LOG.md):
   - `IBM Plex Mono` (Latin 400 & 600 WOFF2)
   - `Noto Sans Devanagari` (subsetted to exact UI characters with `fontTools.subset` / `pyftsubset`, `--layout-features='*'`)
 - **Audio & Visuals**: 100% procedural WebAudio synthesis, CSS/SVG cabinet textures, and custom single-line vector glyphs created in-repo.
-- **Local Audit Dev Tools (not bundled or deployed)**: Node test runner (`node:test`), `puppeteer-core`, `axe-core`, `lighthouse`.
+- **Local Audit Dev Tools (devDependencies only — excluded from deploy via `.assetsignore` & `netlify.toml`)**: Node test runner (`node:test`), `playwright` (Chromium, Firefox, WebKit), `@axe-core/playwright`, and `lighthouse`.
 
 ---
 

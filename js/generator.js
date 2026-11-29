@@ -450,7 +450,7 @@ const HOMOGLYPH_MAP = {
 function foldMixedHomoglyphs(segment) {
   // Only fold Cyrillic lookalikes when mixed with ASCII letters/digits (evasion check),
   // leaving pure non-Latin paths to fall back cleanly to "static".
-  if (!/[a-z0-9]/.test(segment)) return segment;
+  if (!/[\u0430-\u0455]/.test(segment) || !/[a-z0-9]/.test(segment)) return segment;
   let out = '';
   for (const ch of segment) {
     out += HOMOGLYPH_MAP[ch] || ch;
@@ -488,6 +488,8 @@ export function getValidDeadFrequencies(realStations = REAL_STATIONS) {
   return valid;
 }
 
+const DEFAULT_VALID_FREQS = Object.freeze(getValidDeadFrequencies(REAL_STATIONS));
+
 function generateCallsign(rng) {
   const prefixes = ['K', 'W'];
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -518,7 +520,9 @@ export function generateDeadStation(rawPath, realStations = REAL_STATIONS) {
 
   const pathWords = usedFallback ? ['static'] : sanitizeWords(usableSegments);
 
-  const validFreqs = getValidDeadFrequencies(realStations);
+  const validFreqs = realStations === REAL_STATIONS
+    ? DEFAULT_VALID_FREQS
+    : getValidDeadFrequencies(realStations);
   const freqTenths = validFreqs[Math.floor(rng() * validFreqs.length)];
   const frequency = (freqTenths / 10).toFixed(1);
 

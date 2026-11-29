@@ -1,6 +1,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -73,6 +74,8 @@ function resolveStaticPath(urlPath) {
   return null;
 }
 
+const COMPRESSIBLE_EXTS = new Set(['.html', '.css', '.js', '.mjs', '.json', '.svg', '.txt', '.webmanifest']);
+
 export function createDeadAirServer() {
   return http.createServer((req, res) => {
     const method = req.method || 'GET';
@@ -85,17 +88,25 @@ export function createDeadAirServer() {
     const rawUrl = req.url || '/';
     const pathname = rawUrl.split('#')[0].split('?')[0] || '/';
     const filePath = resolveStaticPath(pathname);
+    const acceptsGzip = String(req.headers['accept-encoding'] || '').includes('gzip');
 
     if (filePath) {
       const ext = path.extname(filePath).toLowerCase();
       const headers = {
         'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
         'X-Content-Type-Options': 'nosniff',
+        Vary: 'Accept-Encoding',
       };
       if (pathname === '/sw.js') {
         headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+      } else if (pathname.startsWith('/fonts/')) {
+        headers['Cache-Control'] = 'public, max-age=300';
       }
-      const body = fs.readFileSync(filePath);
+      let body = fs.readFileSync(filePath);
+      if (acceptsGzip && COMPRESSIBLE_EXTS.has(ext)) {
+        body = zlib.gzipSync(body);
+        headers['Content-Encoding'] = 'gzip';
+      }
       headers['Content-Length'] = Buffer.byteLength(body);
       res.writeHead(200, headers);
       res.end(method === 'HEAD' ? undefined : body);
@@ -103,16 +114,22 @@ export function createDeadAirServer() {
     }
 
     const notFoundPath = path.join(ROOT, '404.html');
-    const body = fs.existsSync(notFoundPath)
+    let body = fs.existsSync(notFoundPath)
       ? fs.readFileSync(notFoundPath)
       : Buffer.from('404 Not Found');
 
-    res.writeHead(404, {
+    const headers404 = {
       'Content-Type': 'text/html; charset=utf-8',
-      'Content-Length': Buffer.byteLength(body),
       'X-Content-Type-Options': 'nosniff',
       'Cache-Control': 'no-cache',
-    });
+      Vary: 'Accept-Encoding',
+    };
+    if (acceptsGzip) {
+      body = zlib.gzipSync(body);
+      headers404['Content-Encoding'] = 'gzip';
+    }
+    headers404['Content-Length'] = Buffer.byteLength(body);
+    res.writeHead(404, headers404);
     res.end(method === 'HEAD' ? undefined : body);
   });
 }

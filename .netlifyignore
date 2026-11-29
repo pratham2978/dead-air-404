@@ -1,0 +1,17 @@
+node_modules/
+.git/
+.netlify/
+.vscode/
+tests/
+scripts/
+playwright-report/
+test-results/
+README.md
+AI-LOG.md
+TEST-REPORT.md
+package.json
+package-lock.json
+wrangler.jsonc
+.assetsignore
+_preview.html
+*.log

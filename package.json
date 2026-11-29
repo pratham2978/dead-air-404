@@ -1,0 +1,16 @@
+{
+  "name": "dead-air-404",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs --port 4040",
+    "test:unit": "node --test tests/generator.test.mjs",
+    "test": "node scripts/run-all-tests.mjs"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "lighthouse": "^12.4.0",
+    "playwright": "^1.51.1"
+  }
+}
