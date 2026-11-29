@@ -22,5 +22,11 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Built full semantic HTML structure for `404.html`, `index.html`, `guide.html`, and `about.html` with plain-language above-the-fold copy, `<noscript>` fallbacks, working escape links, skip link, and hidden Morse source hint.
 - **Human Review / Verification**: Verified HTTP 404/200 headers and HTML structure locally via `scripts/dev-server.mjs` and `curl.exe`.
 
+## Phase 4 — Physical Cabinet UI & Self-Hosted Typography
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Authored `css/app.css` (bakelite radio cabinet, slide-rule glass tuning dial, knurled knob, CRT phosphor bezel, corner rivets, WCAG AA colors, 360px layout, reduced-motion styles), `css/devanagari-font.css`, `favicon.svg`, and `js/i18n.js` character extraction; subsetted OFL `Noto Sans Devanagari` via `fontTools.subset` (`pyftsubset`) and packaged self-hosted OFL `Share Tech Mono` + `IBM Plex Mono` WOFF2 files in `fonts/`.
+- **Human Review / Verification**: Verified font file sizes (< 72 KB total) and CSS/asset HTTP 200 delivery from nested paths.
+
+
 
 
