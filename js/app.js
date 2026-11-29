@@ -8,6 +8,9 @@ import { generateDeadStation } from './generator.js';
 import { suggestRealStations } from './did-you-mean.js';
 import { PhosphorScope } from './scope.js';
 import { RadioAudioEngine } from './audio.js';
+import { MorseController } from './morse.js';
+import { clearStationLog, loadStationLog, recordLostStation } from './station-log.js';
+import { applyTranslations, getSavedLang, saveLang, translate } from './i18n.js';
 
 function getTargetPath() {
   if (window.location.pathname === '/_preview.html') {
@@ -177,7 +180,7 @@ function populateTranscriptDom(deadStation) {
   }
 }
 
-function renderDidYouMean(listEl, rawPath, onSelectFreq) {
+function renderDidYouMean(listEl, rawPath, lang, onSelectFreq) {
   if (!listEl) return;
   const suggestions = suggestRealStations(rawPath, REAL_STATIONS, 3);
   listEl.textContent = '';
@@ -195,7 +198,7 @@ function renderDidYouMean(listEl, rawPath, onSelectFreq) {
 
     const link = document.createElement('a');
     link.href = station.path;
-    link.textContent = station.defaultName;
+    link.textContent = translate(lang, station.nameKey);
 
     info.appendChild(freq);
     info.appendChild(link);
@@ -206,13 +209,13 @@ function renderDidYouMean(listEl, rawPath, onSelectFreq) {
     const tuneBtn = document.createElement('button');
     tuneBtn.type = 'button';
     tuneBtn.className = 'btn btn--step';
-    tuneBtn.textContent = 'Take me there';
+    tuneBtn.textContent = translate(lang, 'dym.tune_btn');
     tuneBtn.addEventListener('click', () => onSelectFreq(station.freqTenths));
 
     const openLink = document.createElement('a');
     openLink.className = 'btn btn--step';
     openLink.href = station.path;
-    openLink.textContent = 'Open page';
+    openLink.textContent = translate(lang, 'dym.open_btn');
 
     actions.appendChild(tuneBtn);
     actions.appendChild(openLink);
@@ -220,6 +223,31 @@ function renderDidYouMean(listEl, rawPath, onSelectFreq) {
     li.appendChild(info);
     li.appendChild(actions);
     listEl.appendChild(li);
+  }
+}
+
+function renderStationLog(entries, lang, { countEl, summaryEl, listEl }) {
+  if (countEl) {
+    countEl.textContent = translate(lang, 'log.found_count', { n: entries.length });
+  }
+  if (summaryEl) {
+    summaryEl.textContent = entries.length > 0
+      ? translate(lang, 'log.summary', { n: entries.length })
+      : translate(lang, 'log.empty');
+  }
+  if (listEl) {
+    listEl.textContent = '';
+    for (const item of entries) {
+      const li = document.createElement('li');
+      const callSpan = document.createElement('strong');
+      callSpan.textContent = item.frequency ? `${item.callsign} · ${item.frequency}` : item.callsign;
+      const seedSpan = document.createElement('span');
+      seedSpan.className = 'log-seed';
+      seedSpan.textContent = `#${item.seedId}`;
+      li.appendChild(callSpan);
+      li.appendChild(seedSpan);
+      listEl.appendChild(li);
+    }
   }
 }
 
@@ -266,6 +294,14 @@ function initApp() {
   const liveStatus = document.getElementById('live-status');
   const transcriptToggle = document.getElementById('transcript-toggle');
   const transcriptPanel = document.getElementById('transcript-panel');
+  const screenshotBtn = document.getElementById('screenshot-btn');
+  const logToggleBtn = document.getElementById('log-toggle-btn');
+  const stationLogPanel = document.getElementById('station-log-panel');
+  const logCountText = document.getElementById('log-count-text');
+  const logSummaryText = document.getElementById('log-summary-text');
+  const stationLogList = document.getElementById('station-log-list');
+  const logClearBtn = document.getElementById('log-clear-btn');
+  const langButtons = document.querySelectorAll('#lang-switcher .lang-btn');
   const dymList = document.getElementById('dym-list');
 
   if (goBackBtn) {
@@ -281,11 +317,15 @@ function initApp() {
   buildDialScale(dialTicks, dialMarkers);
   populateTranscriptDom(deadStation);
 
+  let currentLang = applyTranslations(getSavedLang());
+  let stationLogEntries = loadStationLog();
   let currentTenths = pickInitialFreqTenths(deadStation);
   let glideTimer = null;
   let liveAnnounceTimer = null;
   let lastAnnouncement = '';
   let deadRevealedOnce = false;
+  let deadLoggedThisVisit = false;
+  let lastEvalState = null;
 
   function announcePolite(message, immediate = false) {
     if (!liveStatus || !message || message === lastAnnouncement) return;
@@ -316,6 +356,7 @@ function initApp() {
     }
 
     const evalState = computeSignalEvaluation(currentTenths, deadStation);
+    lastEvalState = evalState;
     const signalPercent = Math.round(evalState.signal * 100);
 
     if (signalBar) signalBar.style.width = `${signalPercent}%`;
@@ -334,16 +375,20 @@ function initApp() {
     // Status lamp & mode cards
     let ariaCondition = 'static';
     if (evalState.mode === 'real' && evalState.realStation) {
+      const stationName = translate(currentLang, evalState.realStation.nameKey);
+      const stationDesc = translate(currentLang, evalState.realStation.descKey);
       ariaCondition = `live relay ${evalState.realStation.defaultName}`;
       if (statusLamp) statusLamp.dataset.state = 'live';
-      if (statusText) statusText.textContent = 'LIVE RELAY';
+      if (statusText) statusText.textContent = translate(currentLang, 'status.live');
       if (callsignSticker) callsignSticker.textContent = `${evalState.realStation.callsign} · LIVE`;
       if (realCard && realTitle && realDesc && realLink) {
         realCard.hidden = false;
-        realTitle.textContent = evalState.realStation.defaultName;
-        realDesc.textContent = evalState.realStation.defaultDesc;
+        const kicker = document.getElementById('real-station-kicker');
+        if (kicker) kicker.textContent = translate(currentLang, 'real.kicker');
+        realTitle.textContent = stationName;
+        realDesc.textContent = stationDesc;
         realLink.href = evalState.realStation.path;
-        realLink.textContent = `Tune in: ${evalState.realStation.defaultName}`;
+        realLink.textContent = translate(currentLang, 'real.tune_in', { name: stationName });
       }
       if (operatorNote) operatorNote.hidden = true;
       announcePolite(
@@ -354,11 +399,20 @@ function initApp() {
       if (evalState.locked) {
         ariaCondition = `locked on dead station ${deadStation.callsign}`;
         if (statusLamp) statusLamp.dataset.state = 'locked';
-        if (statusText) statusText.textContent = 'SIGNAL LOCK';
+        if (statusText) statusText.textContent = translate(currentLang, 'status.locked');
         if (callsignSticker) callsignSticker.textContent = `${deadStation.callsign} · ${deadStation.yearSilent}`;
         if (operatorNote && operatorNoteText) {
           operatorNote.hidden = false;
           operatorNoteText.textContent = deadStation.finalNote;
+        }
+        if (!deadLoggedThisVisit) {
+          deadLoggedThisVisit = true;
+          stationLogEntries = recordLostStation(deadStation);
+          renderStationLog(stationLogEntries, currentLang, {
+            countEl: logCountText,
+            summaryEl: logSummaryText,
+            listEl: stationLogList,
+          });
         }
         const fullBroadcastAnnouncement = `${deadStation.callsign} at ${deadStation.frequency} megahertz from ${deadStation.town}, silent ${deadStation.yearSilent}. ${deadStation.lines.join(' ')} Operator note: ${deadStation.finalNote}`;
         announcePolite(fullBroadcastAnnouncement, !deadRevealedOnce);
@@ -366,7 +420,7 @@ function initApp() {
       } else {
         ariaCondition = 'weak signal';
         if (statusLamp) statusLamp.dataset.state = 'weak';
-        if (statusText) statusText.textContent = 'WEAK CARRIER';
+        if (statusText) statusText.textContent = translate(currentLang, 'status.weak');
         if (callsignSticker) callsignSticker.textContent = 'SIGNAL RISING...';
         if (operatorNote) operatorNote.hidden = true;
         announcePolite(`${freqText} megahertz, weak carrier signal rising.`);
@@ -377,10 +431,10 @@ function initApp() {
       if (evalState.bleed) {
         ariaCondition = `adjacent bleed from ${evalState.bleed.station.callsign}`;
         if (statusLamp) statusLamp.dataset.state = 'bleed';
-        if (statusText) statusText.textContent = 'ADJACENT BLEED';
+        if (statusText) statusText.textContent = translate(currentLang, 'status.bleed');
       } else {
         if (statusLamp) statusLamp.dataset.state = 'static';
-        if (statusText) statusText.textContent = 'DEAD AIR';
+        if (statusText) statusText.textContent = translate(currentLang, 'status.dead_air');
       }
       if (callsignSticker) callsignSticker.textContent = 'SEARCHING...';
     }
@@ -524,7 +578,84 @@ function initApp() {
     audioToggleBtn.addEventListener('click', async () => {
       const active = await audio.toggle();
       audioToggleBtn.setAttribute('aria-pressed', String(active));
-      audioToggleBtn.textContent = active ? 'Mute audio' : 'Unmute audio';
+      audioToggleBtn.textContent = translate(currentLang, active ? 'audio.mute' : 'audio.unmute');
+    });
+  }
+
+  if (screenshotBtn && scope) {
+    screenshotBtn.addEventListener('click', async () => {
+      const freqText = (currentTenths / 10).toFixed(1);
+      const isDeadLocked = Boolean(lastEvalState && lastEvalState.mode === 'dead' && lastEvalState.locked);
+      const isReal = Boolean(lastEvalState && lastEvalState.mode === 'real' && lastEvalState.realStation);
+      const callsign = isDeadLocked
+        ? deadStation.callsign
+        : isReal
+          ? lastEvalState.realStation.callsign
+          : 'DEAD-AIR';
+      const saved = await scope.exportScreenshot({
+        callsign,
+        frequency: freqText,
+        town: deadStation.town,
+        yearSilent: deadStation.yearSilent,
+        isDeadLocked,
+      });
+      if (saved) {
+        announcePolite(`Saved oscilloscope PNG for ${callsign} at ${freqText} megahertz.`, true);
+      }
+    });
+  }
+
+  if (logToggleBtn && stationLogPanel) {
+    logToggleBtn.addEventListener('click', () => {
+      const nextOpen = stationLogPanel.hidden;
+      stationLogPanel.hidden = !nextOpen;
+      logToggleBtn.setAttribute('aria-expanded', String(nextOpen));
+    });
+  }
+
+  if (logClearBtn) {
+    logClearBtn.addEventListener('click', () => {
+      stationLogEntries = clearStationLog();
+      deadLoggedThisVisit = false;
+      renderStationLog(stationLogEntries, currentLang, {
+        countEl: logCountText,
+        summaryEl: logSummaryText,
+        listEl: stationLogList,
+      });
+    });
+  }
+
+  new MorseController({
+    panelEl: document.getElementById('morse-panel'),
+    keyBtn: document.getElementById('morse-key-btn'),
+    clearBtn: document.getElementById('morse-clear-btn'),
+    tapeEl: document.getElementById('morse-tape'),
+    decodedEl: document.getElementById('morse-decoded'),
+    liveEl: document.getElementById('morse-live'),
+    secretEl: document.getElementById('operator-log-secret'),
+    audio,
+  });
+
+  function refreshLanguageUI(nextLang) {
+    currentLang = applyTranslations(nextLang);
+    saveLang(currentLang);
+    if (audioToggleBtn) {
+      audioToggleBtn.textContent = translate(currentLang, audio.enabled ? 'audio.mute' : 'audio.unmute');
+    }
+    renderDidYouMean(dymList, targetPath, currentLang, (targetTenths) => {
+      glideToTenths(targetTenths);
+    });
+    renderStationLog(stationLogEntries, currentLang, {
+      countEl: logCountText,
+      summaryEl: logSummaryText,
+      listEl: stationLogList,
+    });
+    updateUI();
+  }
+
+  for (const btn of langButtons) {
+    btn.addEventListener('click', () => {
+      refreshLanguageUI(btn.dataset.lang || 'en');
     });
   }
 
@@ -554,8 +685,13 @@ function initApp() {
     updateUI();
   });
 
-  renderDidYouMean(dymList, targetPath, (targetTenths) => {
+  renderDidYouMean(dymList, targetPath, currentLang, (targetTenths) => {
     glideToTenths(targetTenths);
+  });
+  renderStationLog(stationLogEntries, currentLang, {
+    countEl: logCountText,
+    summaryEl: logSummaryText,
+    listEl: stationLogList,
   });
 
   updateUI();

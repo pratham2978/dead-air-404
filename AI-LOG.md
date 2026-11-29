@@ -37,6 +37,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Created `js/audio.js` (zero-asset WebAudio engine generating pink-filtered static, transformer hum, carrier heterodyne whistle, faint adjacent bleed traces, and Morse sidetone, silent until user click) and patched `js/app.js` for `#audio-toggle` (`aria-pressed`) and `prefers-reduced-motion` ("Reveal the final broadcast" button + static scope frame).
 - **Human Review / Verification**: Ran `node --test tests/generator.test.mjs` (verifying zero unsafe DOM sinks) and HTTP module checks on `/js/audio.js`.
 
+## Phase 7 — Morse Secret, Station Log, Screenshot Export & Multilingual UI
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Built `js/morse.js` (scoped Space/pointer brass key with 200 ms dot/dash, 600 ms letter, 1400 ms word timing, `HOME`/`SOS` operator log unlock), `js/station-log.js` (`localStorage` capped at 50 callsign+seedId records, zero raw URL storage), wired Canvas PNG screenshot export with callsign/frequency caption strip in `js/scope.js`, and wired `EN / हिन्दी / मराठी` switcher with lazy-loaded subsetted Devanagari WOFF2 (`js/i18n.js`).
+- **Human Review / Verification**: Hindi and Marathi UI copy has NOT yet been reviewed by a native speaker (noted openly in README). Ran unit tests for Morse decoding, Devanagari character coverage, and zero unsafe DOM sinks.
+
+
 
 
 

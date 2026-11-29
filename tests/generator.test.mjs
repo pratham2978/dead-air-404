@@ -11,6 +11,8 @@ import { REAL_STATIONS, MIN_STATION_SEPARATION_TENTHS } from '../js/stations.js'
 import { NEUTRAL_WORDS, isWordFiltered } from '../js/filter.js';
 import { suggestRealStations } from '../js/did-you-mean.js';
 import { VECTOR_GLYPHS } from '../js/vector-font.js';
+import { decodeMorseSequence } from '../js/morse.js';
+import { TRANSLATIONS } from '../js/i18n.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -201,4 +203,16 @@ test('no unsafe DOM sinks exist in client scripts', () => {
     const src = fs.readFileSync(path.join(jsDir, file), 'utf8');
     assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML|eval)\b/.test(src), false, `unsafe sink in ${file}`);
   }
+});
+
+test('morse decoder resolves HOME and SOS sequences', () => {
+  assert.equal(decodeMorseSequence('.... --- -- .'), 'HOME');
+  assert.equal(decodeMorseSequence('... --- ...'), 'SOS');
+  assert.equal(decodeMorseSequence('.... --- -- . / ... --- ...'), 'HOME SOS');
+});
+
+test('translations share identical keys across en, hi, mr', () => {
+  const enKeys = Object.keys(TRANSLATIONS.en).sort();
+  assert.deepEqual(Object.keys(TRANSLATIONS.hi).sort(), enKeys);
+  assert.deepEqual(Object.keys(TRANSLATIONS.mr).sort(), enKeys);
 });
