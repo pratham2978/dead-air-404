@@ -15,7 +15,10 @@ export class RadioAudioEngine {
     this.bleedGain = null;
     this.sidetoneOsc = null;
     this.sidetoneGain = null;
-    this.bleedPulseTimer = null;
+    this.noiseSrc = null;
+    this.humOsc = null;
+    this.humOsc2 = null;
+    this.lastDetentAt = 0;
     this.lastState = { mode: 'static', signal: 0, locked: false, bleed: null, detuneTenths: 10 };
   }
 
@@ -73,6 +76,7 @@ export class RadioAudioEngine {
     noiseGain.connect(master);
     noiseSrc.start();
 
+    this.noiseSrc = noiseSrc;
     this.noiseFilter = noiseFilter;
     this.noiseGain = noiseGain;
 
@@ -92,6 +96,8 @@ export class RadioAudioEngine {
     humGain.connect(master);
     humOsc.start();
     humOsc2.start();
+    this.humOsc = humOsc;
+    this.humOsc2 = humOsc2;
     this.humGain = humGain;
 
     // Carrier whistle during near-tuning
@@ -203,5 +209,79 @@ export class RadioAudioEngine {
     }
     const target = isDown ? 0.28 : 0;
     this.sidetoneGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.008);
+  }
+
+  playDetentTick() {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const nowMs = performance.now();
+    if (nowMs - this.lastDetentAt < 26) return;
+    this.lastDetentAt = nowMs;
+
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(920, t);
+    osc.frequency.exponentialRampToValueAtTime(340, t + 0.018);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.11, t + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.022);
+  }
+
+  playRelayClunk() {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(145, t);
+    osc.frequency.exponentialRampToValueAtTime(48, t + 0.055);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.22, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.065);
+  }
+
+  playTapeAdvance() {
+    if (!this.enabled || !this.ctx || !this.masterGain) return;
+    const t = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1250, t);
+    osc.frequency.exponentialRampToValueAtTime(620, t + 0.014);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(0.05, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.016);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(t);
+    osc.stop(t + 0.018);
+  }
+
+  setBackgroundPaused(paused) {
+    if (!this.ctx || !this.enabled || !this.masterGain) return;
+    if (paused) {
+      this.setKeyDown(false);
+      this.masterGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.02);
+      if (this.ctx.state === 'running') {
+        this.ctx.suspend().catch(() => {});
+      }
+    } else if (this.ctx.state === 'suspended') {
+      this.ctx.resume()
+        .then(() => {
+          if (this.enabled && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.04);
+          }
+        })
+        .catch(() => {});
+    }
   }
 }
