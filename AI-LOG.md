@@ -62,6 +62,11 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Added cold open (skippable, cabinet-only so truth copy renders immediately), spring-damped needle (`transform` only) with flywheel inertia & mechanical backlash & 0.1 MHz detent ticks, Magic-Eye SVG tuning indicator, offscreen phosphor persistence + speed-dependent brightness + Lissajous-to-text point morphing + focus pull + ghost voice envelope, garbled decode reveal + SVG ink-bleed note, single-rAF dust-mote lamp cone + reactive CSS lighting + pointer parallax, lock push-in zoom, synced Morse lamp & sliding paper tape, WAY HOME power-down, idle drift after 25s, shared materiality across real station pages (`index.html`, `guide.html`, `about.html`) with static transitions, visibility/focus pause, and adaptive quality.
 - **Human Review / Verification**: Verified in headless Chrome (56.8 fps during dial drag, reduced-motion skips cold open & reveals cleanly, zero page errors) and `node --test tests/generator.test.mjs` (`11/11` passing).
 
+## Upgrade Prompt B — Adversarial Bug Hunt & Hardening
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Audited full codebase and fixed 9 defects across individual commits: `BUG-01` (block internal/test/config files with 404 on Netlify & dev-server), `BUG-02` (shared `MIN_STATION_SEPARATION_MHZ` = `0.8 MHz` constant across code/pages/README), `BUG-03` (repeated-letter & mixed-script homoglyph bypasses in `js/filter.js` / `js/generator.js`), `BUG-04` (unambiguous `"Sound: off · Enable"` / `"Sound: on · Mute"` labels + node disconnect on mute/hide), `BUG-05` (multi-touch knob guard, `.dial-scale` `touch-action: none`, reduced-motion glide cancel), `BUG-06` (version-scoped SW asset cache & `dead-air-v3`), `BUG-07` (`forced-colors` / `prefers-contrast` + compact `360x640` above-fold polish), `BUG-08` (cross-monitor DPR rescaling), `BUG-09` (`pageshow` BFCache reset), `BUG-11` (`360px` Hindi/Marathi button wrapping).
+- **Human Review / Verification**: Verified via `node --test`, `curl -I`, and headless Chrome; physical iOS Safari & physical multi-monitor DPR switching could not be executed locally on Windows (documented in Prompt B summary).
+
 
 
 
