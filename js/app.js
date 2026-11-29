@@ -6,11 +6,17 @@ import {
 } from './stations.js';
 import { generateDeadStation } from './generator.js';
 import { suggestRealStations } from './did-you-mean.js';
-import { PhosphorScope } from './scope.js';
+import { AtmosphereField, PhosphorScope } from './scope.js';
 import { RadioAudioEngine } from './audio.js';
 import { MorseController } from './morse.js';
 import { clearStationLog, loadStationLog, recordLostStation } from './station-log.js';
 import { applyTranslations, getSavedLang, saveLang, translate } from './i18n.js';
+
+const GARBLE_POOL = ['#', '*', '/', '-', ':', '+'];
+
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
 
 function getTargetPath() {
   if (window.location.pathname === '/_preview.html') {
@@ -25,7 +31,6 @@ function clampTenths(t) {
 }
 
 function pickInitialFreqTenths(deadStation) {
-  // Start safely off-station so the visitor discovers the broadcast on the dial
   const candidates = [899, 917, 975, 1039, 991, 931];
   for (const cand of candidates) {
     const nearDead = Math.abs(cand - deadStation.freqTenths) < 20;
@@ -33,56 +38,6 @@ function pickInitialFreqTenths(deadStation) {
     if (!nearDead && !nearReal) return cand;
   }
   return 901;
-}
-
-function computeSignalEvaluation(freqTenths, deadStation) {
-  let activeReal = null;
-  let realDist = Infinity;
-  for (const st of REAL_STATIONS) {
-    const d = Math.abs(freqTenths - st.freqTenths);
-    if (d < realDist) {
-      realDist = d;
-      activeReal = st;
-    }
-  }
-
-  const deadDist = Math.abs(freqTenths - deadStation.freqTenths);
-
-  // Check real station capture (<= 0.1 MHz = 1 tenth)
-  if (realDist <= 1) {
-    const strength = realDist === 0 ? 1 : 0.9;
-    return {
-      mode: 'real',
-      signal: strength,
-      locked: true,
-      realStation: activeReal,
-      bleed: findBleed(freqTenths, deadStation, activeReal.id),
-    };
-  }
-
-  // Check dead station region (<= 0.7 MHz = 7 tenths)
-  if (deadDist <= 7) {
-    const strength = Math.exp(-((deadDist / 3.1) ** 2));
-    const locked = deadDist <= 1;
-    return {
-      mode: 'dead',
-      signal: locked ? Math.max(0.94, strength) : strength,
-      locked,
-      realStation: null,
-      bleed: locked ? null : findBleed(freqTenths, deadStation, 'dead'),
-    };
-  }
-
-  // Noise / static band with possible bleed from nearby real or dead channel
-  const bleed = findBleed(freqTenths, deadStation, null);
-  const baseNoise = bleed ? Math.min(0.45, bleed.strength * 0.45) : 0.08;
-  return {
-    mode: 'static',
-    signal: baseNoise,
-    locked: false,
-    realStation: null,
-    bleed,
-  };
 }
 
 function findBleed(freqTenths, deadStation, excludeId) {
@@ -120,6 +75,53 @@ function findBleed(freqTenths, deadStation, excludeId) {
   };
 }
 
+function computeSignalEvaluation(freqTenths, deadStation) {
+  let activeReal = null;
+  let realDist = Infinity;
+  for (const st of REAL_STATIONS) {
+    const d = Math.abs(freqTenths - st.freqTenths);
+    if (d < realDist) {
+      realDist = d;
+      activeReal = st;
+    }
+  }
+
+  const deadDist = Math.abs(freqTenths - deadStation.freqTenths);
+
+  if (realDist <= 1) {
+    const strength = realDist === 0 ? 1 : 0.9;
+    return {
+      mode: 'real',
+      signal: strength,
+      locked: true,
+      realStation: activeReal,
+      bleed: findBleed(freqTenths, deadStation, activeReal.id),
+    };
+  }
+
+  if (deadDist <= 7) {
+    const strength = Math.exp(-((deadDist / 3.1) ** 2));
+    const locked = deadDist <= 1;
+    return {
+      mode: 'dead',
+      signal: locked ? Math.max(0.94, strength) : strength,
+      locked,
+      realStation: null,
+      bleed: locked ? null : findBleed(freqTenths, deadStation, 'dead'),
+    };
+  }
+
+  const bleed = findBleed(freqTenths, deadStation, null);
+  const baseNoise = bleed ? Math.min(0.45, bleed.strength * 0.45) : 0.08;
+  return {
+    mode: 'static',
+    signal: baseNoise,
+    locked: false,
+    realStation: null,
+    bleed,
+  };
+}
+
 function buildDialScale(ticksEl, markersEl) {
   if (!ticksEl || !markersEl) return;
   const span = BAND_MAX_TENTHS - BAND_MIN_TENTHS;
@@ -154,7 +156,7 @@ function buildDialScale(ticksEl, markersEl) {
   }
 }
 
-function populateTranscriptDom(deadStation) {
+function populateTranscriptDom(deadStation, decodeRatio = 1) {
   const txCallsign = document.getElementById('tx-callsign');
   const txFreq = document.getElementById('tx-freq');
   const txTown = document.getElementById('tx-town');
@@ -171,12 +173,52 @@ function populateTranscriptDom(deadStation) {
   if (txNote) txNote.textContent = deadStation.finalNote;
 
   if (txLines) {
-    txLines.textContent = '';
-    for (const line of deadStation.lines) {
-      const p = document.createElement('p');
-      p.textContent = line;
-      txLines.appendChild(p);
+    const total = deadStation.lines.length;
+    if (txLines.childElementCount !== total) {
+      txLines.textContent = '';
+      for (let i = 0; i < total; i += 1) {
+        const p = document.createElement('p');
+        txLines.appendChild(p);
+      }
     }
+
+    for (let i = 0; i < total; i += 1) {
+      const line = deadStation.lines[i];
+      const p = txLines.children[i];
+      if (decodeRatio >= 0.999) {
+        if (p.textContent !== line) p.textContent = line;
+      } else {
+        const start = (i / Math.max(1, total)) * 0.65;
+        const progress = clamp((decodeRatio - start) / 0.35, 0, 1);
+        const revealed = Math.floor(line.length * progress);
+        let out = '';
+        for (let c = 0; c < line.length; c += 1) {
+          if (c < revealed || line[c] === ' ') {
+            out += line[c];
+          } else {
+            out += GARBLE_POOL[(c + i + Math.floor(decodeRatio * 18)) % GARBLE_POOL.length];
+          }
+        }
+        p.textContent = out;
+      }
+    }
+  }
+}
+
+function updateMagicEyeSvg(wedgeEl, glowEl, signal) {
+  if (!wedgeEl) return;
+  // Shadow gap narrows from 106 deg (static) down to 4 deg (locked)
+  const halfAngleDeg = 53 - clamp(signal, 0, 1) * 51;
+  const rad1 = ((-90 - halfAngleDeg) * Math.PI) / 180;
+  const rad2 = ((-90 + halfAngleDeg) * Math.PI) / 180;
+  const r = 27;
+  const x1 = (32 + r * Math.cos(rad1)).toFixed(2);
+  const y1 = (32 + r * Math.sin(rad1)).toFixed(2);
+  const x2 = (32 + r * Math.cos(rad2)).toFixed(2);
+  const y2 = (32 + r * Math.sin(rad2)).toFixed(2);
+  wedgeEl.setAttribute('d', `M 32 32 L ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2} Z`);
+  if (glowEl) {
+    glowEl.setAttribute('fill-opacity', (0.42 + signal * 0.52).toFixed(2));
   }
 }
 
@@ -260,12 +302,18 @@ function initApp() {
 
   const canvas = document.getElementById('scope-canvas');
   const scope = canvas ? new PhosphorScope(canvas, { reducedMotion: isReducedMotion }) : null;
-  if (scope && !isReducedMotion) {
-    scope.start();
-  }
+  const atmoCanvas = document.getElementById('atmosphere-canvas');
+  const atmosphere = atmoCanvas
+    ? new AtmosphereField(atmoCanvas, {
+        reducedMotion: isReducedMotion,
+        lowQuality: scope?.lowQuality || false,
+      })
+    : null;
   const audio = new RadioAudioEngine();
 
   // DOM references
+  const rootStyle = document.documentElement.style;
+  const cabinetEl = document.querySelector('.cabinet');
   const goBackBtn = document.getElementById('go-back-btn');
   const audioToggleBtn = document.getElementById('audio-toggle');
   const reducedMotionBar = document.getElementById('reduced-motion-bar');
@@ -276,10 +324,12 @@ function initApp() {
   const dialScale = document.getElementById('dial-scale');
   const dialTicks = document.getElementById('dial-ticks');
   const dialMarkers = document.getElementById('dial-markers');
-  const dialNeedle = document.getElementById('dial-needle');
+  const dialNeedleCarriage = document.getElementById('dial-needle-carriage');
   const freqDisplay = document.getElementById('freq-display');
   const signalBar = document.getElementById('signal-meter-bar');
   const signalPct = document.getElementById('signal-percent');
+  const magicEyeWedge = document.getElementById('magic-eye-wedge');
+  const magicEyeGlow = document.getElementById('magic-eye-glow');
   const statusLamp = document.getElementById('status-lamp');
   const statusText = document.getElementById('status-text');
   const callsignSticker = document.getElementById('callsign-sticker');
@@ -291,6 +341,7 @@ function initApp() {
   const realLink = document.getElementById('real-station-link');
   const operatorNote = document.getElementById('operator-note');
   const operatorNoteText = document.getElementById('operator-note-text');
+  const wayHomeLink = document.getElementById('way-home-link');
   const liveStatus = document.getElementById('live-status');
   const transcriptToggle = document.getElementById('transcript-toggle');
   const transcriptPanel = document.getElementById('transcript-panel');
@@ -315,17 +366,71 @@ function initApp() {
   }
 
   buildDialScale(dialTicks, dialMarkers);
-  populateTranscriptDom(deadStation);
+  populateTranscriptDom(deadStation, 1);
 
   let currentLang = applyTranslations(getSavedLang());
   let stationLogEntries = loadStationLog();
   let currentTenths = pickInitialFreqTenths(deadStation);
+  let needlePos = currentTenths;
+  let needleVel = 0;
+
+  // Flywheel & mechanical backlash state
+  let knobFloatTenths = currentTenths;
+  let knobVelocity = 0;
+  let isDraggingKnob = false;
+  let lastDialDirection = 0;
+  let backlashAccum = 0;
+
+  // Cinematic state
+  let coldOpenProgress = isReducedMotion ? 1 : 0;
+  let coldOpenElapsed = isReducedMotion ? 3.2 : 0;
+  let powerDownProgress = 0;
+  let isPoweringDown = false;
+  let decodeProgress = 1;
+  let focusPull = 0;
+  let ghostPlayed = false;
+  let ghostEnvelope = 0;
+  let flickerDip = 0;
+  let syncGlitch = 0;
+  let nextGlitchAt = 3.5;
+
+  // Idle & parallax
+  let lastUserInputAt = performance.now();
+  let idleActive = false;
+  let idleBaseTenths = currentTenths;
+  let idleTime = 0;
+  let targetParallaxX = 0;
+  let targetParallaxY = 0;
+  let currentParallaxX = 0;
+  let currentParallaxY = 0;
+
   let glideTimer = null;
   let liveAnnounceTimer = null;
   let lastAnnouncement = '';
   let deadRevealedOnce = false;
   let deadLoggedThisVisit = false;
   let lastEvalState = null;
+  let wasDeadLocked = false;
+  let lastExactDeadLock = false;
+
+  // Frame loop & adaptive performance
+  let rafId = null;
+  let lastTimestamp = performance.now();
+  let simTimeSec = 0;
+  let frameSamples = [];
+  let slowStreak = 0;
+
+  function markUserInput() {
+    lastUserInputAt = performance.now();
+    if (idleActive) {
+      idleActive = false;
+    }
+    if (coldOpenProgress < 1) {
+      coldOpenProgress = 1;
+      coldOpenElapsed = 3.2;
+      if (cabinetEl) cabinetEl.classList.remove('is-cold-dim');
+    }
+  }
 
   function announcePolite(message, immediate = false) {
     if (!liveStatus || !message || message === lastAnnouncement) return;
@@ -341,28 +446,38 @@ function initApp() {
     }
   }
 
-  function updateUI() {
-    const freqText = (currentTenths / 10).toFixed(1);
-    const pct = ((currentTenths - BAND_MIN_TENTHS) / (BAND_MAX_TENTHS - BAND_MIN_TENTHS)) * 100;
-
-    if (freqDisplay) freqDisplay.textContent = freqText;
-    if (dialNeedle) dialNeedle.style.left = `${pct}%`;
+  function renderNeedleTransform() {
+    const span = BAND_MAX_TENTHS - BAND_MIN_TENTHS;
+    const frac = clamp((needlePos - BAND_MIN_TENTHS) / span, 0, 1);
+    if (dialNeedleCarriage) {
+      dialNeedleCarriage.style.setProperty('--needle-frac', frac.toFixed(5));
+    }
     if (knob) {
-      const deg = (currentTenths - BAND_MIN_TENTHS) * 18;
-      knob.style.transform = `rotate(${deg}deg)`;
+      const deg = (needlePos - BAND_MIN_TENTHS) * 18;
+      knob.style.transform = `rotate(${deg.toFixed(2)}deg)`;
     }
-    if (slider) {
-      slider.value = freqText;
-    }
+  }
+
+  function updateUI(fromUser = false) {
+    const freqText = (currentTenths / 10).toFixed(1);
+    if (freqDisplay) freqDisplay.textContent = freqText;
+    if (slider) slider.value = freqText;
 
     const evalState = computeSignalEvaluation(currentTenths, deadStation);
     lastEvalState = evalState;
     const signalPercent = Math.round(evalState.signal * 100);
 
-    if (signalBar) signalBar.style.width = `${signalPercent}%`;
+    if (signalBar) {
+      signalBar.style.transform = `scaleX(${clamp(evalState.signal, 0, 1).toFixed(3)})`;
+    }
     if (signalPct) signalPct.textContent = `${signalPercent}%`;
 
-    // Bleed indicator
+    updateMagicEyeSvg(magicEyeWedge, magicEyeGlow, evalState.signal);
+
+    // Reactive CSS light level
+    const scopeGlow = evalState.locked ? 0.95 : (0.18 + evalState.signal * 0.6);
+    rootStyle.setProperty('--scope-glow', scopeGlow.toFixed(2));
+
     if (bleedIndicator && bleedCallsign) {
       if (evalState.bleed && evalState.mode !== 'real' && !evalState.locked) {
         bleedIndicator.hidden = false;
@@ -372,7 +487,33 @@ function initApp() {
       }
     }
 
-    // Status lamp & mode cards
+    const nowDeadLocked = evalState.mode === 'dead' && evalState.locked;
+    if (nowDeadLocked && !wasDeadLocked) {
+      if (!isReducedMotion) {
+        decodeProgress = 0;
+        focusPull = 1;
+      } else {
+        decodeProgress = 1;
+        focusPull = 0;
+      }
+      if (cabinetEl) cabinetEl.classList.add('is-locked-zoom');
+    } else if (!nowDeadLocked && wasDeadLocked) {
+      decodeProgress = 1;
+      focusPull = 0;
+      flickerDip = isReducedMotion ? 0 : 1;
+      populateTranscriptDom(deadStation, 1);
+      if (cabinetEl) cabinetEl.classList.remove('is-locked-zoom');
+    }
+    wasDeadLocked = nowDeadLocked;
+
+    // One-time haunting ghost voice envelope at exact frequency
+    const isExactDead = currentTenths === deadStation.freqTenths;
+    if (isExactDead && !lastExactDeadLock && !ghostPlayed && !isReducedMotion) {
+      ghostPlayed = true;
+      ghostEnvelope = 0.02;
+    }
+    lastExactDeadLock = isExactDead;
+
     let ariaCondition = 'static';
     if (evalState.mode === 'real' && evalState.realStation) {
       const stationName = translate(currentLang, evalState.realStation.nameKey);
@@ -448,10 +589,21 @@ function initApp() {
         freqText,
         signal: evalState.signal,
         mode: evalState.mode,
+        locked: evalState.locked,
         deadStation,
         realStation: evalState.realStation,
         bleed: evalState.bleed,
+        coldOpenProgress,
+        powerDownProgress,
+        decodeProgress,
+        focusPull,
+        ghostEnvelope,
+        syncGlitch,
       });
+    }
+
+    if (fromUser && isReducedMotion) {
+      renderNeedleTransform();
     }
 
     audio.update({
@@ -463,18 +615,36 @@ function initApp() {
     });
   }
 
-  function setFrequencyTenths(tenths, cancelGlide = true) {
+  function setFrequencyTenths(tenths, { cancelGlide = true, tactile = false, fromUser = true } = {}) {
+    if (fromUser) markUserInput();
     if (cancelGlide && glideTimer) {
       window.clearInterval(glideTimer);
       glideTimer = null;
     }
     const clamped = clampTenths(tenths);
     if (clamped === currentTenths) return;
+
     currentTenths = clamped;
-    updateUI();
+    knobFloatTenths = clamped;
+    if (isReducedMotion) {
+      needlePos = clamped;
+      needleVel = 0;
+    }
+    if (tactile) {
+      audio.playDetentTick();
+      if (typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(5);
+        } catch {
+          // Ignore unsupported vibrate errors
+        }
+      }
+    }
+    updateUI(fromUser);
   }
 
   function glideToTenths(targetTenths) {
+    markUserInput();
     const dest = clampTenths(targetTenths);
     if (isReducedMotion) {
       setFrequencyTenths(dest);
@@ -485,36 +655,254 @@ function initApp() {
       const diff = dest - currentTenths;
       if (Math.abs(diff) <= 1) {
         currentTenths = dest;
+        knobFloatTenths = dest;
         window.clearInterval(glideTimer);
         glideTimer = null;
-        updateUI();
+        audio.playDetentTick();
+        updateUI(false);
         return;
       }
       const step = Math.sign(diff) * Math.max(1, Math.round(Math.abs(diff) * 0.25));
       currentTenths = clampTenths(currentTenths + step);
-      updateUI();
+      knobFloatTenths = currentTenths;
+      audio.playDetentTick();
+      updateUI(false);
     }, 28);
   }
+
+  // Unified single requestAnimationFrame loop
+  function frameTick(now) {
+    rafId = window.requestAnimationFrame(frameTick);
+    const dtMs = Math.max(1, now - lastTimestamp);
+    lastTimestamp = now;
+    const dtSec = Math.min(0.05, dtMs / 1000);
+    simTimeSec += dtSec;
+
+    // Adaptive quality check (downgrade if consistently > 24ms)
+    frameSamples.push(dtMs);
+    if (frameSamples.length >= 16) {
+      const avg = frameSamples.reduce((a, b) => a + b, 0) / frameSamples.length;
+      frameSamples = [];
+      if (avg > 24) {
+        slowStreak += 1;
+        if (slowStreak >= 2 && scope && !scope.lowQuality) {
+          scope.setLowQuality(true);
+          atmosphere?.setLowQuality(true);
+        }
+      } else {
+        slowStreak = 0;
+      }
+    }
+
+    // 1. Cold open choreography (max 3.1s, skippable)
+    if (coldOpenProgress < 1) {
+      coldOpenElapsed += dtSec;
+      coldOpenProgress = clamp(coldOpenElapsed / 2.9, 0, 1);
+      const lampWarm = clamp(coldOpenElapsed / 1.1, 0.12, 1);
+      const filWarm = clamp((coldOpenElapsed - 0.3) / 1.2, 0.05, 1);
+      rootStyle.setProperty('--lamp-level', lampWarm.toFixed(3));
+      rootStyle.setProperty('--filament-warmth', filWarm.toFixed(3));
+      if (coldOpenElapsed > 0.35 && cabinetEl) {
+        cabinetEl.classList.remove('is-cold-dim');
+      }
+      if (coldOpenProgress >= 1) {
+        audio.playRelayClunk();
+      }
+    } else if (!isPoweringDown) {
+      // Gentle filament breathing during idle
+      const breath = idleActive ? 0.88 + Math.sin(simTimeSec * 1.4) * 0.12 : 1;
+      const lamp = 1 - flickerDip * 0.24;
+      rootStyle.setProperty('--lamp-level', lamp.toFixed(3));
+      rootStyle.setProperty('--filament-warmth', breath.toFixed(3));
+    }
+
+    // 2. Power-down transition on WAY HOME click
+    if (isPoweringDown && powerDownProgress < 1) {
+      powerDownProgress = clamp(powerDownProgress + dtSec / 0.52, 0, 1);
+      rootStyle.setProperty('--lamp-level', (1 - powerDownProgress * 0.85).toFixed(3));
+    }
+
+    // 3. Flywheel inertia coasting after knob release
+    if (!isDraggingKnob && Math.abs(knobVelocity) > 0.25) {
+      knobFloatTenths = clamp(knobFloatTenths + knobVelocity * dtSec, BAND_MIN_TENTHS, BAND_MAX_TENTHS);
+      knobVelocity *= Math.exp(-5.4 * dtSec);
+      const rounded = clampTenths(knobFloatTenths);
+      if (rounded !== currentTenths) {
+        setFrequencyTenths(rounded, { cancelGlide: true, tactile: true, fromUser: false });
+      }
+    } else if (!isDraggingKnob) {
+      knobVelocity = 0;
+    }
+
+    // 4. Idle life drift after 25s with no user input
+    if (!isDraggingKnob && !glideTimer && !isPoweringDown && coldOpenProgress >= 1) {
+      const idleMs = now - lastUserInputAt;
+      if (idleMs > 25000) {
+        if (!idleActive) {
+          idleActive = true;
+          idleBaseTenths = currentTenths;
+          idleTime = 0;
+        }
+        idleTime += dtSec;
+        const driftOffset = Math.sin(idleTime * 0.9) * 3.0;
+        needlePos = clamp(idleBaseTenths + driftOffset, BAND_MIN_TENTHS, BAND_MAX_TENTHS);
+      }
+    }
+
+    // 5. Spring-damper physical needle
+    if (!idleActive) {
+      const force = (currentTenths - needlePos) * 210 - needleVel * 18.5;
+      needleVel += force * dtSec;
+      needlePos += needleVel * dtSec;
+      if (Math.abs(currentTenths - needlePos) < 0.01 && Math.abs(needleVel) < 0.05) {
+        needlePos = currentTenths;
+        needleVel = 0;
+      }
+    }
+    renderNeedleTransform();
+
+    // 6. Smooth layer parallax (clamped +-6px)
+    currentParallaxX += (targetParallaxX - currentParallaxX) * Math.min(1, dtSec * 8);
+    currentParallaxY += (targetParallaxY - currentParallaxY) * Math.min(1, dtSec * 8);
+    rootStyle.setProperty('--parallax-x', `${currentParallaxX.toFixed(2)}px`);
+    rootStyle.setProperty('--parallax-y', `${currentParallaxY.toFixed(2)}px`);
+
+    // 7. Progressive decode reveal, focus pull, ghost envelope, flicker & rare sync glitch
+    if (decodeProgress < 1) {
+      decodeProgress = clamp(decodeProgress + dtSec / 0.92, 0, 1);
+      populateTranscriptDom(deadStation, decodeProgress);
+    }
+    if (focusPull > 0) {
+      focusPull = Math.max(0, focusPull - dtSec / 0.7);
+    }
+    if (ghostEnvelope > 0) {
+      ghostEnvelope += dtSec / 1.05;
+      if (ghostEnvelope >= 1) ghostEnvelope = 0;
+    }
+    if (flickerDip > 0) {
+      flickerDip = Math.max(0, flickerDip - dtSec / 0.4);
+    }
+    if (simTimeSec > nextGlitchAt) {
+      nextGlitchAt = simTimeSec + 4.5 + Math.random() * 6;
+      if (lastEvalState && lastEvalState.mode === 'dead' && !lastEvalState.locked) {
+        syncGlitch = 1;
+      }
+    }
+    if (syncGlitch > 0) {
+      syncGlitch = Math.max(0, syncGlitch - dtSec / 0.14);
+    }
+
+    // 8. Push dynamic frame state to scope & atmosphere
+    if (scope) {
+      scope.phase += 0.045 * (dtSec * 60);
+      scope.state.coldOpenProgress = coldOpenProgress;
+      scope.state.powerDownProgress = powerDownProgress;
+      scope.state.decodeProgress = decodeProgress;
+      scope.state.focusPull = focusPull;
+      scope.state.ghostEnvelope = ghostEnvelope;
+      scope.state.syncGlitch = syncGlitch;
+      scope.renderFrame(scope.phase);
+    }
+
+    if (atmosphere) {
+      const lampVal = Number(rootStyle.getPropertyValue('--lamp-level') || 1);
+      const glowVal = Number(rootStyle.getPropertyValue('--scope-glow') || 0.2);
+      atmosphere.renderFrame(dtSec, simTimeSec, {
+        lampLevel: lampVal,
+        scopeGlow: glowVal,
+        flickerDip,
+      });
+    }
+  }
+
+  function startFrameLoop() {
+    if (isReducedMotion || rafId) return;
+    lastTimestamp = performance.now();
+    rafId = window.requestAnimationFrame(frameTick);
+  }
+
+  function stopFrameLoop() {
+    if (rafId) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  // Skip cold open on any immediate user click/key
+  const skipColdOpenOnce = () => {
+    markUserInput();
+  };
+  window.addEventListener('pointerdown', skipColdOpenOnce, { passive: true });
+  window.addEventListener('keydown', skipColdOpenOnce, { passive: true });
+
+  // Pointer & optional orientation parallax (<= 6px)
+  window.addEventListener('pointermove', (e) => {
+    if (isReducedMotion) return;
+    const nx = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 2;
+    const ny = ((e.clientY / Math.max(1, window.innerHeight)) - 0.5) * 2;
+    targetParallaxX = clamp(nx * 5.5, -6, 6);
+    targetParallaxY = clamp(ny * 4.5, -6, 6);
+  }, { passive: true });
+
+  window.addEventListener('deviceorientation', (e) => {
+    if (isReducedMotion || e.gamma == null || e.beta == null) return;
+    targetParallaxX = clamp((e.gamma / 30) * 5, -6, 6);
+    targetParallaxY = clamp(((e.beta - 35) / 30) * 4, -6, 6);
+  }, { passive: true });
+
+  // Visibility & focus pause
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopFrameLoop();
+      audio.setBackgroundPaused(true);
+    } else {
+      audio.setBackgroundPaused(false);
+      startFrameLoop();
+    }
+  });
+
+  window.addEventListener('blur', () => {
+    stopFrameLoop();
+    audio.setBackgroundPaused(true);
+  });
+
+  window.addEventListener('focus', () => {
+    if (!document.hidden) {
+      audio.setBackgroundPaused(false);
+      startFrameLoop();
+    }
+  });
+
+  // Debounced resize
+  let resizeTimer = null;
+  window.addEventListener('resize', () => {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(() => {
+      scope?.resize();
+      atmosphere?.resize();
+      if (isReducedMotion && scope) scope.renderFrame(0);
+    }, 150);
+  });
 
   // Range slider & keyboard tuning (Left/Right, Shift=fine 0.1, PageUp/PageDown=1.0)
   if (slider) {
     slider.addEventListener('input', () => {
-      setFrequencyTenths(Math.round(Number(slider.value) * 10));
+      setFrequencyTenths(Math.round(Number(slider.value) * 10), { tactile: true });
     });
 
     slider.addEventListener('keydown', (e) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
         e.preventDefault();
-        setFrequencyTenths(currentTenths - (e.shiftKey ? 1 : 2));
+        setFrequencyTenths(currentTenths - (e.shiftKey ? 1 : 2), { tactile: true });
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setFrequencyTenths(currentTenths + (e.shiftKey ? 1 : 2));
+        setFrequencyTenths(currentTenths + (e.shiftKey ? 1 : 2), { tactile: true });
       } else if (e.key === 'PageUp') {
         e.preventDefault();
-        setFrequencyTenths(currentTenths + 10);
+        setFrequencyTenths(currentTenths + 10, { tactile: true });
       } else if (e.key === 'PageDown') {
         e.preventDefault();
-        setFrequencyTenths(currentTenths - 10);
+        setFrequencyTenths(currentTenths - 10, { tactile: true });
       }
     });
   }
@@ -524,32 +912,62 @@ function initApp() {
   for (const btn of stepButtons) {
     btn.addEventListener('click', () => {
       const delta = Math.round(Number(btn.dataset.step) * 10);
-      setFrequencyTenths(currentTenths + delta);
+      setFrequencyTenths(currentTenths + delta, { tactile: true });
     });
   }
 
-  // Rotary knob drag
+  // Rotary knob drag with backlash & flywheel velocity
   if (knob) {
-    let dragging = false;
-    let startX = 0;
-    let startTenths = currentTenths;
+    let lastX = 0;
+    let lastMoveTime = 0;
 
     knob.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      startX = e.clientX;
-      startTenths = currentTenths;
-      knob.setPointerCapture(e.pointerId);
+      markUserInput();
+      isDraggingKnob = true;
+      knobVelocity = 0;
+      lastX = e.clientX;
+      lastMoveTime = performance.now();
+      knobFloatTenths = currentTenths;
+      try {
+        knob.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture fails
+      }
     });
 
     knob.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const dx = e.clientX - startX;
-      const deltaTenths = Math.round(dx / 3.5);
-      setFrequencyTenths(startTenths + deltaTenths);
+      if (!isDraggingKnob) return;
+      const now = performance.now();
+      const dx = e.clientX - lastX;
+      const dt = Math.max(4, now - lastMoveTime) / 1000;
+      lastX = e.clientX;
+      lastMoveTime = now;
+      if (dx === 0) return;
+
+      const dir = Math.sign(dx);
+      let delta = dx / 3.5;
+
+      // Mechanical backlash (~0.06 MHz play) when reversing direction
+      if (lastDialDirection !== 0 && dir !== lastDialDirection) {
+        backlashAccum += Math.abs(delta);
+        if (backlashAccum < 0.6) {
+          return;
+        }
+        delta -= dir * 0.6;
+      }
+      lastDialDirection = dir;
+      backlashAccum = 0;
+
+      knobFloatTenths = clamp(knobFloatTenths + delta, BAND_MIN_TENTHS, BAND_MAX_TENTHS);
+      knobVelocity = clamp(delta / dt, -55, 55);
+      const rounded = clampTenths(knobFloatTenths);
+      if (rounded !== currentTenths) {
+        setFrequencyTenths(rounded, { cancelGlide: true, tactile: true, fromUser: true });
+      }
     });
 
     const endDrag = () => {
-      dragging = false;
+      isDraggingKnob = false;
     };
     knob.addEventListener('pointerup', endDrag);
     knob.addEventListener('pointercancel', endDrag);
@@ -565,9 +983,28 @@ function initApp() {
     });
   }
 
+  // WAY HOME power-down transition (plain left click only)
+  if (wayHomeLink) {
+    wayHomeLink.addEventListener('click', (e) => {
+      if (isReducedMotion || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+        return;
+      }
+      e.preventDefault();
+      markUserInput();
+      isPoweringDown = true;
+      powerDownProgress = 0.02;
+      if (cabinetEl) cabinetEl.classList.add('is-powering-down');
+      audio.playRelayClunk();
+      window.setTimeout(() => {
+        window.location.assign(wayHomeLink.href);
+      }, 540);
+    });
+  }
+
   // Transcript drawer toggle
   if (transcriptToggle && transcriptPanel) {
     transcriptToggle.addEventListener('click', () => {
+      markUserInput();
       const nextOpen = transcriptPanel.hidden;
       transcriptPanel.hidden = !nextOpen;
       transcriptToggle.setAttribute('aria-expanded', String(nextOpen));
@@ -576,14 +1013,17 @@ function initApp() {
 
   if (audioToggleBtn) {
     audioToggleBtn.addEventListener('click', async () => {
+      markUserInput();
       const active = await audio.toggle();
       audioToggleBtn.setAttribute('aria-pressed', String(active));
       audioToggleBtn.textContent = translate(currentLang, active ? 'audio.mute' : 'audio.unmute');
+      if (active) audio.playRelayClunk();
     });
   }
 
   if (screenshotBtn && scope) {
     screenshotBtn.addEventListener('click', async () => {
+      markUserInput();
       const freqText = (currentTenths / 10).toFixed(1);
       const isDeadLocked = Boolean(lastEvalState && lastEvalState.mode === 'dead' && lastEvalState.locked);
       const isReal = Boolean(lastEvalState && lastEvalState.mode === 'real' && lastEvalState.realStation);
@@ -607,6 +1047,7 @@ function initApp() {
 
   if (logToggleBtn && stationLogPanel) {
     logToggleBtn.addEventListener('click', () => {
+      markUserInput();
       const nextOpen = stationLogPanel.hidden;
       stationLogPanel.hidden = !nextOpen;
       logToggleBtn.setAttribute('aria-expanded', String(nextOpen));
@@ -615,6 +1056,7 @@ function initApp() {
 
   if (logClearBtn) {
     logClearBtn.addEventListener('click', () => {
+      markUserInput();
       stationLogEntries = clearStationLog();
       deadLoggedThisVisit = false;
       renderStationLog(stationLogEntries, currentLang, {
@@ -633,10 +1075,14 @@ function initApp() {
     decodedEl: document.getElementById('morse-decoded'),
     liveEl: document.getElementById('morse-live'),
     secretEl: document.getElementById('operator-log-secret'),
+    lampEl: document.getElementById('morse-lamp'),
+    paperStripEl: document.getElementById('morse-tape-strip'),
     audio,
+    onUnlock: () => markUserInput(),
   });
 
   function refreshLanguageUI(nextLang) {
+    markUserInput();
     currentLang = applyTranslations(nextLang);
     saveLang(currentLang);
     if (audioToggleBtn) {
@@ -650,7 +1096,7 @@ function initApp() {
       summaryEl: logSummaryText,
       listEl: stationLogList,
     });
-    updateUI();
+    updateUI(false);
   }
 
   for (const btn of langButtons) {
@@ -661,17 +1107,42 @@ function initApp() {
 
   function applyReducedMotionState(reduced) {
     isReducedMotion = Boolean(reduced);
-    if (scope) scope.setReducedMotion(isReducedMotion);
+    scope?.setReducedMotion(isReducedMotion);
+    atmosphere?.setReducedMotion(isReducedMotion);
     if (reducedMotionBar) reducedMotionBar.hidden = !isReducedMotion;
     if (knobRow) {
       const knobShell = knobRow.querySelector('.knob-shell');
       if (knobShell) knobShell.hidden = isReducedMotion;
     }
+    if (isReducedMotion) {
+      stopFrameLoop();
+      coldOpenProgress = 1;
+      decodeProgress = 1;
+      focusPull = 0;
+      ghostEnvelope = 0;
+      flickerDip = 0;
+      targetParallaxX = 0;
+      targetParallaxY = 0;
+      currentParallaxX = 0;
+      currentParallaxY = 0;
+      rootStyle.setProperty('--lamp-level', '1');
+      rootStyle.setProperty('--filament-warmth', '1');
+      rootStyle.setProperty('--parallax-x', '0px');
+      rootStyle.setProperty('--parallax-y', '0px');
+      if (cabinetEl) {
+        cabinetEl.classList.remove('is-cold-dim', 'is-locked-zoom', 'is-powering-down');
+      }
+      needlePos = currentTenths;
+      renderNeedleTransform();
+      populateTranscriptDom(deadStation, 1);
+    } else {
+      startFrameLoop();
+    }
   }
 
   if (reducedRevealBtn) {
     reducedRevealBtn.addEventListener('click', () => {
-      setFrequencyTenths(deadStation.freqTenths);
+      setFrequencyTenths(deadStation.freqTenths, { tactile: true });
       if (transcriptPanel && transcriptToggle) {
         transcriptPanel.hidden = false;
         transcriptToggle.setAttribute('aria-expanded', 'true');
@@ -679,10 +1150,17 @@ function initApp() {
     });
   }
 
+  // Start dimmed only on the cabinet (truth panel stays 100% visible immediately)
+  if (!isReducedMotion && cabinetEl) {
+    cabinetEl.classList.add('is-cold-dim');
+    rootStyle.setProperty('--lamp-level', '0.12');
+    rootStyle.setProperty('--filament-warmth', '0.05');
+  }
+
   applyReducedMotionState(isReducedMotion);
   reducedMotionQuery.addEventListener('change', (e) => {
     applyReducedMotionState(e.matches);
-    updateUI();
+    updateUI(false);
   });
 
   renderDidYouMean(dymList, targetPath, currentLang, (targetTenths) => {
@@ -694,18 +1172,21 @@ function initApp() {
     listEl: stationLogList,
   });
 
-  updateUI();
+  updateUI(true);
+  renderNeedleTransform();
 
-  // Gentle mechanical needle nudge on load (skipped under reduced motion)
+  // Gentle discovery nudge after cold open settles (skipped on reduced motion / user input)
   if (!isReducedMotion) {
     const startPos = currentTenths;
     window.setTimeout(() => {
-      if (glideTimer) return;
-      setFrequencyTenths(startPos + 6, false);
+      if (glideTimer || isDraggingKnob || currentTenths !== startPos) return;
+      setFrequencyTenths(startPos + 6, { cancelGlide: false, fromUser: false });
       window.setTimeout(() => {
-        if (!glideTimer) setFrequencyTenths(startPos, false);
-      }, 360);
-    }, 350);
+        if (!glideTimer && !isDraggingKnob && currentTenths === startPos + 6) {
+          setFrequencyTenths(startPos, { cancelGlide: false, fromUser: false });
+        }
+      }, 420);
+    }, 3150);
   }
 }
 
