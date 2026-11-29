@@ -1021,6 +1021,16 @@ function initApp() {
     });
   }
 
+  window.addEventListener('pageshow', () => {
+    if (isPoweringDown) {
+      isPoweringDown = false;
+      powerDownProgress = 0;
+      if (cabinetEl) cabinetEl.classList.remove('is-powering-down');
+      rootStyle.setProperty('--lamp-level', '1');
+      updateUI(false);
+    }
+  });
+
   // Transcript drawer toggle
   if (transcriptToggle && transcriptPanel) {
     transcriptToggle.addEventListener('click', () => {

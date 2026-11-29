@@ -12,6 +12,11 @@ export function initPageTransitions() {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) return;
 
+  // Clear transition veil if restored from Back-Forward Cache (BFCache)
+  window.addEventListener('pageshow', () => {
+    veil.classList.remove('is-active');
+  });
+
   // Brief settle-in when arriving from an intra-site transition
   if (window.sessionStorage && sessionStorage.getItem('dead-air-tuned') === '1') {
     try {
