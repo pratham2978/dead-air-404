@@ -57,6 +57,11 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Authored `README.md` with lore, normalization/PRNG explanation, local/host verification steps, 3 judge URLs, accessibility/security notes, language caveats, credits, and AI disclosure summary; updated `wrangler.jsonc` (`compatibility_date` `2026-11-29` and Workers `observability` logs/traces) per Cloudflare Workers best-practices; finalized `AI-LOG.md`.
 - **Human Review / Verification**: Verified all tests pass and git working tree is clean after final commit; checked Cloudflare plugin connection (`whoami` succeeded for `sahilmishra2978@gmail.com`, `workers/scripts` returned 403 awaiting `Workers Scripts Read`/`Write` permissions).
 
+## Upgrade Prompt A — Cinematic Animation & Physics
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Added cold open (skippable, cabinet-only so truth copy renders immediately), spring-damped needle (`transform` only) with flywheel inertia & mechanical backlash & 0.1 MHz detent ticks, Magic-Eye SVG tuning indicator, offscreen phosphor persistence + speed-dependent brightness + Lissajous-to-text point morphing + focus pull + ghost voice envelope, garbled decode reveal + SVG ink-bleed note, single-rAF dust-mote lamp cone + reactive CSS lighting + pointer parallax, lock push-in zoom, synced Morse lamp & sliding paper tape, WAY HOME power-down, idle drift after 25s, shared materiality across real station pages (`index.html`, `guide.html`, `about.html`) with static transitions, visibility/focus pause, and adaptive quality.
+- **Human Review / Verification**: Verified in headless Chrome (56.8 fps during dial drag, reduced-motion skips cold open & reveals cleanly, zero page errors) and `node --test tests/generator.test.mjs` (`11/11` passing).
+
 
 
 
