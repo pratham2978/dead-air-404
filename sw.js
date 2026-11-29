@@ -1,6 +1,6 @@
 import { REAL_ROUTES } from '/js/stations.js';
 
-const CACHE_NAME = 'dead-air-v2';
+const CACHE_NAME = 'dead-air-v3';
 
 const PRECACHE_URLS = [
   '/',
@@ -53,16 +53,17 @@ async function handleNavigation(request) {
     // Network-first: return real server status (200 or 404) untouched
     return await fetch(request);
   } catch {
+    const cache = await caches.open(CACHE_NAME);
     const url = new URL(request.url);
     const pathname = url.pathname || '/';
 
     if (REAL_ROUTES.includes(pathname)) {
-      const cachedReal = (await caches.match(pathname))
-        || (pathname === '/index.html' ? await caches.match('/') : null);
+      const cachedReal = (await cache.match(pathname))
+        || (pathname === '/index.html' ? await cache.match('/') : null);
       if (cachedReal) return cachedReal;
     }
 
-    const cached404 = await caches.match('/404.html');
+    const cached404 = await cache.match('/404.html');
     const body = cached404
       ? await cached404.arrayBuffer()
       : '404 Not Found';
@@ -78,16 +79,26 @@ async function handleNavigation(request) {
   }
 }
 
-async function handleAsset(request) {
-  const cached = await caches.match(request);
-  if (cached) return cached;
+async function handleAsset(request, event) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(request);
 
-  const response = await fetch(request);
-  if (response && response.status === 200 && response.type === 'basic') {
-    const cache = await caches.open(CACHE_NAME);
-    cache.put(request, response.clone()).catch(() => {});
+  const networkPromise = fetch(request)
+    .then((response) => {
+      if (response && response.status === 200 && response.type === 'basic') {
+        cache.put(request, response.clone()).catch(() => {});
+      }
+      return response;
+    })
+    .catch(() => null);
+
+  if (cached) {
+    event.waitUntil(networkPromise);
+    return cached;
   }
-  return response;
+
+  const fresh = await networkPromise;
+  return fresh || new Response('', { status: 504, statusText: 'Offline' });
 }
 
 self.addEventListener('fetch', (event) => {
@@ -102,5 +113,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(handleAsset(request));
+  event.respondWith(handleAsset(request, event));
 });
