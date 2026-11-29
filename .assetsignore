@@ -1,0 +1,10 @@
+.git
+.gitignore
+.assetsignore
+AI-LOG.md
+README.md
+netlify.toml
+wrangler.jsonc
+scripts
+tests
+_preview.html
