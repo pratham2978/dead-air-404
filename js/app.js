@@ -916,13 +916,16 @@ function initApp() {
     });
   }
 
-  // Rotary knob drag with backlash & flywheel velocity
+  // Rotary knob drag with backlash, flywheel velocity, and multi-touch guard
   if (knob) {
     let lastX = 0;
     let lastMoveTime = 0;
+    let activePointerId = null;
 
     knob.addEventListener('pointerdown', (e) => {
+      if (!e.isPrimary || activePointerId !== null) return;
       markUserInput();
+      activePointerId = e.pointerId;
       isDraggingKnob = true;
       knobVelocity = 0;
       lastX = e.clientX;
@@ -936,7 +939,7 @@ function initApp() {
     });
 
     knob.addEventListener('pointermove', (e) => {
-      if (!isDraggingKnob) return;
+      if (!isDraggingKnob || e.pointerId !== activePointerId) return;
       const now = performance.now();
       const dx = e.clientX - lastX;
       const dt = Math.max(4, now - lastMoveTime) / 1000;
@@ -966,11 +969,16 @@ function initApp() {
       }
     });
 
-    const endDrag = () => {
+    const endDrag = (e) => {
+      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) {
+        return;
+      }
+      activePointerId = null;
       isDraggingKnob = false;
     };
     knob.addEventListener('pointerup', endDrag);
     knob.addEventListener('pointercancel', endDrag);
+    knob.addEventListener('lostpointercapture', endDrag);
   }
 
   // Click on glass scale to jump-tune
@@ -1116,6 +1124,10 @@ function initApp() {
     }
     if (isReducedMotion) {
       stopFrameLoop();
+      if (glideTimer) {
+        window.clearInterval(glideTimer);
+        glideTimer = null;
+      }
       coldOpenProgress = 1;
       decodeProgress = 1;
       focusPull = 0;

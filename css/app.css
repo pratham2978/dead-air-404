@@ -707,6 +707,8 @@ h2 {
 .dial-scale {
   position: relative;
   height: 54px;
+  touch-action: none;
+  cursor: pointer;
   border-bottom: 1px solid rgba(240, 179, 92, 0.4);
   margin-bottom: 0.55rem;
 }
