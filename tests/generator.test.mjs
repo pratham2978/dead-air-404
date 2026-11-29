@@ -10,6 +10,9 @@ import {
 import { REAL_STATIONS, MIN_STATION_SEPARATION_TENTHS } from '../js/stations.js';
 import { NEUTRAL_WORDS, isWordFiltered } from '../js/filter.js';
 import { suggestRealStations } from '../js/did-you-mean.js';
+import { VECTOR_GLYPHS } from '../js/vector-font.js';
+import fs from 'node:fs';
+import path from 'node:path';
 
 test('content pool minimums are met', () => {
   assert.ok(OPERATORS.length >= 30, `expected >= 30 operators, got ${OPERATORS.length}`);
@@ -168,4 +171,34 @@ test('did-you-mean ranks matching real routes cleanly', () => {
 
   const homeMatch = suggestRealStations('/hom');
   assert.equal(homeMatch[0].id, 'index');
+});
+
+test('all broadcast characters are covered by VECTOR_GLYPHS', () => {
+  for (let i = 0; i < 60; i += 1) {
+    const st = generateDeadStation(`/vector/check/${i}`);
+    const texts = [
+      st.callsign,
+      st.town,
+      ...st.lines,
+      ...REAL_STATIONS.map((r) => r.defaultName.toUpperCase()),
+      ...REAL_STATIONS.map((r) => r.callsign),
+    ];
+    for (const line of texts) {
+      for (const ch of line) {
+        assert.ok(
+          Object.hasOwn(VECTOR_GLYPHS, ch),
+          `missing vector glyph for character "${ch}" in "${line}"`,
+        );
+      }
+    }
+  }
+});
+
+test('no unsafe DOM sinks exist in client scripts', () => {
+  const jsDir = path.resolve(process.cwd(), 'js');
+  for (const file of fs.readdirSync(jsDir)) {
+    if (!file.endsWith('.js')) continue;
+    const src = fs.readFileSync(path.join(jsDir, file), 'utf8');
+    assert.equal(/\b(innerHTML|outerHTML|insertAdjacentHTML|eval)\b/.test(src), false, `unsafe sink in ${file}`);
+  }
 });

@@ -27,6 +27,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Authored `css/app.css` (bakelite radio cabinet, slide-rule glass tuning dial, knurled knob, CRT phosphor bezel, corner rivets, WCAG AA colors, 360px layout, reduced-motion styles), `css/devanagari-font.css`, `favicon.svg`, and `js/i18n.js` character extraction; subsetted OFL `Noto Sans Devanagari` via `fontTools.subset` (`pyftsubset`) and packaged self-hosted OFL `Share Tech Mono` + `IBM Plex Mono` WOFF2 files in `fonts/`.
 - **Human Review / Verification**: Verified font file sizes (< 72 KB total) and CSS/asset HTTP 200 delivery from nested paths.
 
+## Phase 5 — Dial, XY Oscilloscope, Real Stations, Bleed & Transcript
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Implemented hand-built single-line vector font (`js/vector-font.js`), phosphor persistence XY oscilloscope renderer (`js/scope.js`), and interactive receiver controller (`js/app.js`) wiring tuning knob drag, keyboard tuning (`Left`/`Right`, `Shift`, `PageUp`/`PageDown`), real station tuning cards, adjacent-channel bleed (`<= 0.8 MHz`), did-you-mean dial glide, full DOM transcript panel, and polite live-region announcements.
+- **Human Review / Verification**: Verified vector glyph coverage against all broadcast templates and ran headless Chrome smoke checks on nested 404 paths.
+
+
 
 
 
