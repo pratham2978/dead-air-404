@@ -372,9 +372,9 @@ h2 {
 .btn--brass {
   min-width: 112px;
   min-height: 52px;
-  background: linear-gradient(180deg, #b88c43 0%, #7d5b24 100%);
-  border: 2px solid #e0be78;
-  color: #160e07;
+  background: linear-gradient(180deg, #d7ae64 0%, #a9823c 100%);
+  border: 2px solid #ecd08c;
+  color: #12090c;
   font-family: var(--font-display);
   font-size: 1.05rem;
   letter-spacing: 0.16em;

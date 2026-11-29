@@ -47,6 +47,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Created `sw.js` (module service worker importing `REAL_ROUTES` from `/js/stations.js`, network-first navigations preserving live 404s, offline 200 for real routes, offline `Response(..., { status: 404 })` for missing routes, versioned cache `dead-air-v1` with cleanup on activate) and `js/sw-register.js` wired across all HTML pages.
 - **Human Review / Verification**: Verified `/sw.js` and `/js/sw-register.js` serving over HTTP and tested offline 404/200 behavior in headless Chrome.
 
+## Phase 9 — End-to-End Audit & Accessibility Polish
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Executed automated Chrome audit (`puppeteer-core`, `axe-core`, Lighthouse on temporary `/_preview.html`), verified HTTP 404/200 headers, offline Service Worker 404/200 preservation, 360px zero-overflow layout, keyboard/Morse focus scoping, reduced motion, Devanagari cmap coverage, and tightened `.btn--brass` contrast in `css/app.css`; deleted temporary `/_preview.html`.
+- **Human Review / Verification**: Lighthouse on `/_preview.html?path=/deep/lost/page` scored Performance 99, Accessibility 100, Best Practices 100; `axe-core` reported 0 violations on `/deep/lost/page`, `/`, `/guide.html`, and `/about.html`.
+
+
 
 
 
