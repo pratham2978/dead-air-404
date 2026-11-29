@@ -42,6 +42,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Built `js/morse.js` (scoped Space/pointer brass key with 200 ms dot/dash, 600 ms letter, 1400 ms word timing, `HOME`/`SOS` operator log unlock), `js/station-log.js` (`localStorage` capped at 50 callsign+seedId records, zero raw URL storage), wired Canvas PNG screenshot export with callsign/frequency caption strip in `js/scope.js`, and wired `EN / हिन्दी / मराठी` switcher with lazy-loaded subsetted Devanagari WOFF2 (`js/i18n.js`).
 - **Human Review / Verification**: Hindi and Marathi UI copy has NOT yet been reviewed by a native speaker (noted openly in README). Ran unit tests for Morse decoding, Devanagari character coverage, and zero unsafe DOM sinks.
 
+## Phase 8 — Service Worker Offline 404 Preservation
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Created `sw.js` (module service worker importing `REAL_ROUTES` from `/js/stations.js`, network-first navigations preserving live 404s, offline 200 for real routes, offline `Response(..., { status: 404 })` for missing routes, versioned cache `dead-air-v1` with cleanup on activate) and `js/sw-register.js` wired across all HTML pages.
+- **Human Review / Verification**: Verified `/sw.js` and `/js/sw-register.js` serving over HTTP and tested offline 404/200 behavior in headless Chrome.
+
+
 
 
 
