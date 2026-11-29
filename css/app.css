@@ -356,6 +356,7 @@ h2 {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  max-width: 100%;
   min-height: 44px;
   padding: 0.55rem 0.95rem;
   border: 2px solid var(--border-bakelite);
@@ -364,6 +365,9 @@ h2 {
   font-family: var(--font-mono);
   font-size: 0.88rem;
   font-weight: 600;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
   text-decoration: none;
   cursor: pointer;
   box-shadow:
