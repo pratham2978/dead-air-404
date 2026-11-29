@@ -3,13 +3,287 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>404 — DEAD AIR</title>
+  <title>404 — DEAD AIR // Last Transmission</title>
+  <meta name="description" content="This page does not exist. Tune the night receiver to find the last transmission or return to a working station.">
+  <noscript><style>.js-only{display:none!important}</style></noscript>
 </head>
+<!-- Night Operator's Note: If you find dead air, answer on the brass key: .... --- -- . (HOME) or ... --- ... (SOS) -->
 <body>
-  <main>
-    <h1>404 — Dead Air</h1>
-    <p>This page doesn't exist. The address you typed leads nowhere.</p>
-    <p><a href="/">Go home</a></p>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand-plate">
+        <span class="brand-code">DEAD AIR // 404</span>
+        <span class="brand-sub" data-i18n="header.subtitle">THE LAST TRANSMISSION</span>
+      </div>
+      <div class="header-controls js-only">
+        <div class="lang-group" role="group" aria-label="Language selector" id="lang-switcher">
+          <button type="button" class="lang-btn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
+          <button type="button" class="lang-btn" data-lang="mr" aria-pressed="false">मराठी</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="page-main">
+    <section class="truth-panel" aria-labelledby="truth-heading">
+      <p class="status-badge">HTTP 404 // <span data-i18n="truth.badge">DEAD FREQUENCY</span></p>
+      <h1 id="truth-heading" data-i18n="truth.heading">This page doesn't exist.</h1>
+      <p class="truth-copy" data-i18n="truth.copy">The address you typed leads nowhere.</p>
+      <div class="escape-actions">
+        <a class="btn btn--primary" href="/" id="go-home-link" data-i18n="truth.home">Go home</a>
+        <button type="button" class="btn btn--secondary js-only" id="go-back-btn" data-i18n="truth.back">Go back</button>
+      </div>
+      <noscript>
+        <div class="noscript-box">
+          <p>The interactive radio receiver requires JavaScript, so the dial and oscilloscope are off. You can still tune directly to any working station below:</p>
+          <ul>
+            <li><a href="/">88.1 MHz — Station Index (Home)</a></li>
+            <li><a href="/guide.html">94.5 MHz — Operator Field Guide</a></li>
+            <li><a href="/about.html">101.3 MHz — Night Watch Log</a></li>
+          </ul>
+        </div>
+      </noscript>
+    </section>
+
+    <section class="cabinet js-only" aria-label="Shortwave and FM Night Receiver">
+      <div class="cabinet-rivets" aria-hidden="true">
+        <span class="rivet"></span>
+        <span class="rivet"></span>
+        <span class="rivet"></span>
+        <span class="rivet"></span>
+      </div>
+
+      <div class="cabinet-top">
+        <div class="serial-plate">
+          <span class="plate-title">MODEL R-404</span>
+          <span class="plate-meta">BAND 87.6–107.9 MHz</span>
+        </div>
+
+        <div class="lamp-cluster" aria-live="off">
+          <span class="lamp-dot" id="status-lamp" data-state="static" aria-hidden="true"></span>
+          <span class="lamp-label" id="status-text" data-i18n="status.dead_air">DEAD AIR</span>
+        </div>
+
+        <div class="cabinet-utility">
+          <button
+            type="button"
+            class="btn btn--tactile"
+            id="audio-toggle"
+            aria-pressed="false"
+            data-i18n="audio.unmute"
+          >Unmute audio</button>
+          <button
+            type="button"
+            class="btn btn--tactile"
+            id="log-toggle-btn"
+            aria-expanded="false"
+            aria-controls="station-log-panel"
+          >
+            <span data-i18n="log.title">Log of Lost Stations</span>:
+            <span id="log-count-text">0 of ∞</span>
+          </button>
+        </div>
+      </div>
+
+      <section id="station-log-panel" class="station-log-panel" hidden aria-label="Log of Lost Stations">
+        <div class="station-log-header">
+          <h2 data-i18n="log.heading">Log of Lost Stations</h2>
+          <button type="button" class="btn btn--ghost" id="log-clear-btn" data-i18n="log.clear">Clear log</button>
+        </div>
+        <p class="station-log-sub" id="log-summary-text">You have tuned into 0 lost stations so far.</p>
+        <ul class="station-log-list" id="station-log-list"></ul>
+      </section>
+
+      <div class="cabinet-deck">
+        <div class="tuner-column">
+          <div class="dial-window" aria-hidden="true">
+            <div class="dial-scale" id="dial-scale">
+              <div class="dial-ticks" id="dial-ticks"></div>
+              <div class="dial-markers" id="dial-markers"></div>
+              <div class="dial-needle" id="dial-needle"></div>
+            </div>
+            <div class="dial-readout">
+              <span class="freq-digits" id="freq-display">89.5</span>
+              <span class="freq-unit">MHz</span>
+            </div>
+          </div>
+
+          <p class="dial-instruction" id="dial-hint" data-i18n="dial.hint">Turn the dial to find the last broadcast</p>
+
+          <div class="meter-row">
+            <div class="vu-meter">
+              <span class="vu-label" data-i18n="meter.signal">SIGNAL</span>
+              <div class="vu-track" role="presentation">
+                <div class="vu-fill" id="signal-meter-bar"></div>
+              </div>
+              <span class="vu-value" id="signal-percent">0%</span>
+            </div>
+            <div class="bleed-badge" id="bleed-indicator" hidden>
+              <span data-i18n="bleed.prefix">ADJACENT BLEED:</span>
+              <strong id="bleed-callsign"></strong>
+            </div>
+          </div>
+
+          <div class="knob-row">
+            <div class="knob-shell">
+              <div
+                class="knurled-knob"
+                id="tuning-knob"
+                role="presentation"
+                title="Drag to tune frequency"
+              >
+                <span class="knob-dimple" aria-hidden="true"></span>
+              </div>
+              <span class="knob-caption" data-i18n="dial.drag">DRAG DIAL</span>
+            </div>
+
+            <div class="slider-stack">
+              <label for="freq-slider" class="slider-label" data-i18n="dial.slider_label">
+                Frequency tuner (MHz)
+              </label>
+              <input
+                type="range"
+                id="freq-slider"
+                min="87.6"
+                max="107.9"
+                step="0.1"
+                value="89.5"
+                aria-valuetext="89.5 megahertz, static"
+              >
+              <div class="step-buttons" role="group" aria-label="Step frequency">
+                <button type="button" class="btn btn--step" data-step="-1.0" aria-label="Decrease 1.0 megahertz">-1.0</button>
+                <button type="button" class="btn btn--step" data-step="-0.1" aria-label="Decrease 0.1 megahertz">-0.1</button>
+                <button type="button" class="btn btn--step" data-step="0.1" aria-label="Increase 0.1 megahertz">+0.1</button>
+                <button type="button" class="btn btn--step" data-step="1.0" aria-label="Increase 1.0 megahertz">+1.0</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="reduced-motion-bar" id="reduced-motion-bar" hidden>
+            <button type="button" class="btn btn--primary" id="reduced-reveal-btn" data-i18n="reduced.reveal">
+              Reveal the final broadcast
+            </button>
+          </div>
+        </div>
+
+        <div class="scope-column">
+          <div class="crt-bezel">
+            <div class="crt-header">
+              <span class="crt-label">XY PHOSPHOR MONITOR</span>
+              <span class="callsign-sticker" id="callsign-sticker">SEARCHING...</span>
+            </div>
+            <div class="crt-screen-wrap">
+              <canvas id="scope-canvas" width="560" height="310" aria-hidden="true"></canvas>
+              <div class="crt-scanlines" aria-hidden="true"></div>
+            </div>
+          </div>
+
+          <div class="sr-only" id="live-status" aria-live="polite" aria-atomic="true"></div>
+
+          <div class="real-station-card" id="real-station-card" hidden>
+            <p class="real-station-kicker" id="real-station-kicker">LIVE RELAY DETECTED</p>
+            <h2 class="real-station-title" id="real-station-title">Station Index</h2>
+            <p class="real-station-desc" id="real-station-desc"></p>
+            <a class="btn btn--primary" id="real-station-link" href="/">Tune in: Station Index</a>
+          </div>
+
+          <div class="operator-note-card" id="operator-note" hidden>
+            <p class="note-kicker" data-i18n="note.kicker">NIGHT OPERATOR NOTE (RECORDING INK)</p>
+            <p class="note-body" id="operator-note-text"></p>
+            <a class="way-home-link" id="way-home-link" href="/" data-i18n="note.way_home">WAY HOME → 88.1 MHz</a>
+          </div>
+
+          <div class="scope-actions">
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="transcript-toggle"
+              aria-expanded="false"
+              aria-controls="transcript-panel"
+              data-i18n="transcript.button"
+            >Read the transcript</button>
+            <button
+              type="button"
+              class="btn btn--secondary"
+              id="screenshot-btn"
+              data-i18n="share.button"
+            >Save screenshot of this signal</button>
+          </div>
+
+          <section id="transcript-panel" class="transcript-panel" hidden aria-label="Broadcast transcript">
+            <div class="transcript-meta">
+              <span id="tx-callsign"></span> ·
+              <span id="tx-freq"></span> ·
+              <span id="tx-town"></span> ·
+              <span id="tx-year"></span>
+            </div>
+            <p class="transcript-operator">
+              <span data-i18n="transcript.operator">Night Operator:</span>
+              <strong id="tx-operator"></strong>
+            </p>
+            <div class="transcript-lines" id="tx-lines"></div>
+            <p class="transcript-note" id="tx-note"></p>
+            <p class="transcript-lang-caveat" data-i18n="transcript.caveat">
+              Broadcast transmissions and oscilloscope callsigns remain in English by design.
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <div class="lower-panels">
+        <section class="did-you-mean-panel" id="did-you-mean-panel" aria-labelledby="dym-heading">
+          <h2 id="dym-heading" data-i18n="dym.heading">Nearby Working Stations</h2>
+          <p class="panel-desc" data-i18n="dym.desc">Closest active pages on this receiver band:</p>
+          <ul class="dym-list" id="dym-list"></ul>
+        </section>
+
+        <section class="morse-panel" id="morse-panel" tabindex="0" aria-labelledby="morse-heading">
+          <div class="morse-head">
+            <h2 id="morse-heading" data-i18n="morse.heading">Brass Morse Key</h2>
+            <span class="morse-code-hint">HOME = .... --- -- .</span>
+          </div>
+          <p class="panel-desc" data-i18n="morse.desc">
+            The night operator never stopped transmitting the way home. Tap KEY (or Space while this panel is focused) to answer HOME or SOS.
+          </p>
+          <div class="morse-controls">
+            <button type="button" class="btn btn--brass" id="morse-key-btn">KEY</button>
+            <button type="button" class="btn btn--ghost" id="morse-clear-btn" data-i18n="morse.clear">Clear</button>
+          </div>
+          <div class="morse-readouts">
+            <div>
+              <span class="readout-label" data-i18n="morse.symbols">Pulses:</span>
+              <code id="morse-tape" class="morse-code">—</code>
+            </div>
+            <div>
+              <span class="readout-label" data-i18n="morse.decoded">Decoded:</span>
+              <strong id="morse-decoded" class="morse-text">—</strong>
+            </div>
+          </div>
+          <div class="sr-only" id="morse-live" aria-live="polite" aria-atomic="true"></div>
+          <div class="operator-log-secret" id="operator-log-secret" hidden>
+            <p class="secret-kicker">WAY HOME SIGNAL RECEIVED // OPERATOR LOG UNLOCKED</p>
+            <p id="operator-secret-text">
+              “Heard your brass key loud and clear through the rain. Keep your lamp lit—88.1 MHz is always open to bring you home.”
+            </p>
+            <a class="way-home-link" href="/">Return via 88.1 MHz — Station Index</a>
+          </div>
+        </section>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <p class="lore-echo" data-i18n="footer.lore">
+      The night operator never stopped transmitting the way home. Key HOME to answer; follow WAY HOME back to 88.1 MHz.
+    </p>
+    <nav class="footer-nav" aria-label="Real stations">
+      <a href="/">88.1 MHz · Station Index</a>
+      <a href="/guide.html">94.5 MHz · Operator Field Guide</a>
+      <a href="/about.html">101.3 MHz · Night Watch Log</a>
+    </nav>
+  </footer>
 </body>
 </html>

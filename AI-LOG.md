@@ -17,4 +17,10 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Built `js/stations.js`, `js/filter.js` (deterministic profanity/offensive-word replacement with neutral words `static`/`lantern`/`harbour`), `js/generator.js` (`normalizePath`, `xmur3`, `mulberry32`, 36 operators, 36 towns, 44 broadcast templates, collision-free frequency selection), `js/did-you-mean.js` (token overlap + Levenshtein route matcher), and `tests/generator.test.mjs`.
 - **Human Review / Verification**: Ran `node --test tests/generator.test.mjs` covering normalization, pool minimums, frequency separation, profanity filtering, and hostile/weird URL inputs.
 
+## Phase 3 — Truthful Static Pages & Zero-JS Helpfulness
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Built full semantic HTML structure for `404.html`, `index.html`, `guide.html`, and `about.html` with plain-language above-the-fold copy, `<noscript>` fallbacks, working escape links, skip link, and hidden Morse source hint.
+- **Human Review / Verification**: Verified HTTP 404/200 headers and HTML structure locally via `scripts/dev-server.mjs` and `curl.exe`.
+
+
 
