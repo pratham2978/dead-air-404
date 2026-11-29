@@ -12,3 +12,9 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Created minimal `index.html` (200 Station Index) and `404.html` (with absolute `/` Home link), configured `netlify.toml` and `wrangler.jsonc` (`not_found_handling = "404-page"`, `.assetsignore`), and wrote `scripts/dev-server.mjs` to test true HTTP 404 responses locally.
 - **Human Review / Verification**: Pending live Netlify/Cloudflare account deploy; verified locally via `curl -I` on `/`, `/ghost`, `/deep/lost/page`, and `/a/b/c?x=1`.
 
+## Phase 2 — Generator, Safety Filter & Did-You-Mean
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Built `js/stations.js`, `js/filter.js` (deterministic profanity/offensive-word replacement with neutral words `static`/`lantern`/`harbour`), `js/generator.js` (`normalizePath`, `xmur3`, `mulberry32`, 36 operators, 36 towns, 44 broadcast templates, collision-free frequency selection), `js/did-you-mean.js` (token overlap + Levenshtein route matcher), and `tests/generator.test.mjs`.
+- **Human Review / Verification**: Ran `node --test tests/generator.test.mjs` covering normalization, pool minimums, frequency separation, profanity filtering, and hostile/weird URL inputs.
+
+
