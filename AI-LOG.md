@@ -52,6 +52,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Executed automated Chrome audit (`puppeteer-core`, `axe-core`, Lighthouse on temporary `/_preview.html`), verified HTTP 404/200 headers, offline Service Worker 404/200 preservation, 360px zero-overflow layout, keyboard/Morse focus scoping, reduced motion, Devanagari cmap coverage, and tightened `.btn--brass` contrast in `css/app.css`; deleted temporary `/_preview.html`.
 - **Human Review / Verification**: Lighthouse on `/_preview.html?path=/deep/lost/page` scored Performance 99, Accessibility 100, Best Practices 100; `axe-core` reported 0 violations on `/deep/lost/page`, `/`, `/guide.html`, and `/about.html`.
 
+## Phase 10 — Documentation & Final Disclosure
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Authored `README.md` with lore, normalization/PRNG explanation, local/host verification steps, 3 judge URLs, accessibility/security notes, language caveats, credits, and AI disclosure summary; finalized `AI-LOG.md`.
+- **Human Review / Verification**: Verified all tests pass and git working tree is clean after final commit.
+
+
 
 
 
