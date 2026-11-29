@@ -1,0 +1,7 @@
+node_modules/
+_preview.html
+.DS_Store
+Thumbs.db
+*.log
+.wrangler/
+.netlify/
