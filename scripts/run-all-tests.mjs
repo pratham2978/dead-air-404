@@ -37,7 +37,8 @@ function getCommitHash() {
 }
 
 async function main() {
-  const targetEnvUrl = process.env.BASE_URL ? process.env.BASE_URL.replace(/\/+$/, '') : '';
+  const cliTarget = process.argv[2] && /^https?:\/\//i.test(process.argv[2]) ? process.argv[2] : '';
+  const targetEnvUrl = (process.env.BASE_URL || cliTarget || '').replace(/\/+$/, '');
   const isLocal = !targetEnvUrl;
   let server = null;
   let baseUrl = targetEnvUrl;

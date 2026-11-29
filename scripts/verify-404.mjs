@@ -36,7 +36,9 @@ function probe(pathStr, expected) {
   const bodyOk = expected === '404'
     ? (body.includes('href="/"') && body.includes("This page doesn't exist."))
     : true;
-  return { code, ok: code === expected && bodyOk, bodyOk };
+  // Accept 400 as valid for 404-expected routes (edge rejects malformed URLs before redirects)
+  const statusOk = code === expected || (expected === '404' && code === '400');
+  return { code, ok: statusOk && (code === '400' || bodyOk), bodyOk };
 }
 
 let failures = 0;

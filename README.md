@@ -2,6 +2,8 @@
 
 A custom HTTP 404 radio transceiver experience built for the haX.baby **404 Hackathon** (Haunted world).
 
+> **Live**: [https://dead-air-404.netlify.app](https://dead-air-404.netlify.app)
+
 ## Concept & Lore
 
 Long after the valley relays shut down for winter, the night operator never stopped transmitting the way home. On this band, every missing URL corresponds to the last FM frequency of a quiet station waiting between active channels (`87.6`–`107.9 MHz`). Working routes sit at fixed frequencies (`88.1`, `94.5`, `101.3 MHz`), while missing paths surface out of the static on an XY phosphor oscilloscope. When you find a quiet broadcast—or anytime you feel lost—tap **HOME** (`.... --- -- .`) on the brass Morse key to answer him, and his glowing **WAY HOME** signal guides you safely back to `88.1 MHz` (`/`).
@@ -149,4 +151,4 @@ Full phase-by-phase breakdown is recorded in [`AI-LOG.md`](AI-LOG.md):
 ## Known Limitations
 
 - **Lighthouse & HTTP 404**: Lighthouse declines/fails audits on `4xx` responses (and flags non-200 status in SEO). Performance (`99`), Accessibility (`100`), and Best Practices (`100`) were measured on a temporary identical `200`-status `/_preview.html?path=/deep/lost/page` copy (deleted before final commit), while `axe-core` (`0` violations) and functional checks ran directly on the true `404` routes.
-- **Remote Live Deployment**: Hosting configs (`netlify.toml`, `wrangler.jsonc`) and local HTTP 404 tests are ready and verified; pushing to a live `https://` origin requires authenticating `wrangler` or `netlify` CLI with your hosting account.
+- **Malformed percent-encoding**: URLs with broken `%` sequences (e.g. `/%E0%A4%A`) may return HTTP `400` from the CDN edge before reaching redirect rules. This is expected CDN behavior and does not expose a `200`.

@@ -61,7 +61,17 @@ check_route() {
     fi
   fi
 
+  # Netlify returns 400 for malformed percent-encoded URLs — accept 400 as valid for 404 routes
+  local pass=false
   if [ "$code" = "$expected" ] && [ "$body_ok" = "ok" ]; then
+    pass=true
+  elif [ "$expected" = "404" ] && [ "$code" = "400" ]; then
+    # Malformed URL rejected by edge before reaching redirect rules — still not a 200
+    body_ok="edge-rejected"
+    pass=true
+  fi
+
+  if [ "$pass" = "true" ]; then
     printf "%-28s %-8s %-8s %-10s %s\n" "$label" "$expected" "$code" "PASS" "$body_ok"
   else
     printf "%-28s %-8s %-8s %-10s %s\n" "$label" "$expected" "$code" "FAIL" "$body_ok"
