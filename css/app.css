@@ -38,6 +38,12 @@
   --paper-tape: #dfd1b8;
   --paper-ink: #1b120e;
 
+  --scope-glow: 0.2;
+  --lamp-level: 1;
+  --filament-warmth: 1;
+  --parallax-x: 0px;
+  --parallax-y: 0px;
+
   --font-display: 'Share Tech Mono', 'IBM Plex Mono', 'Noto Sans Devanagari', monospace;
   --font-mono: 'IBM Plex Mono', 'Noto Sans Devanagari', monospace;
 }
@@ -58,7 +64,10 @@ html {
 
 body {
   margin: 0;
-  min-height: 100vh;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background-color: var(--bg-void);
   background-image:
     radial-gradient(ellipse at 50% 0%, rgba(122, 74, 43, 0.16) 0%, transparent 58%),
@@ -72,6 +81,51 @@ body {
     );
   color: var(--ink-cream);
   overflow-x: hidden;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.atmosphere-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.static-veil {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 90;
+  opacity: 0;
+  background-color: #12090c;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(157, 255, 122, 0.08) 0px,
+    rgba(241, 230, 214, 0.04) 1px,
+    rgba(18, 9, 12, 0.85) 2px,
+    rgba(18, 9, 12, 0.92) 4px
+  );
+  transition: opacity 180ms ease;
+}
+
+.static-veil.is-active {
+  opacity: 0.92;
+}
+
+.site-header,
+.page-main,
+.site-footer {
+  position: relative;
+  z-index: 1;
 }
 
 .sr-only {
@@ -399,15 +453,41 @@ h2 {
 /* Physical Radio Cabinet */
 .cabinet {
   position: relative;
+  overflow-x: clip;
   background:
-    radial-gradient(circle at 80% 18%, rgba(240, 179, 92, 0.05) 0%, transparent 45%),
+    radial-gradient(circle at 80% 18%, rgba(240, 179, 92, calc(0.06 * var(--lamp-level))) 0%, transparent 45%),
     linear-gradient(180deg, #241419 0%, #170c10 100%);
   border: 3px solid #4d3238;
   padding: 1.15rem;
   box-shadow:
     inset 0 2px 0 rgba(241, 230, 214, 0.1),
     inset 0 0 36px rgba(0, 0, 0, 0.65),
+    0 0 42px rgba(157, 255, 122, calc(0.14 * var(--scope-glow))),
     0 18px 42px rgba(0, 0, 0, 0.72);
+  transform: translate3d(calc(var(--parallax-x) * 0.4), calc(var(--parallax-y) * 0.4), 0);
+  transition: opacity 420ms ease, filter 420ms ease;
+}
+
+.cabinet.is-cold-dim {
+  opacity: 0.16;
+}
+
+.cabinet.is-powering-down {
+  opacity: 0.32;
+  transition: opacity 480ms ease;
+}
+
+.cabinet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 72% 42%,
+    rgba(157, 255, 122, calc(0.09 * var(--scope-glow))) 0%,
+    transparent 55%
+  );
+  opacity: var(--lamp-level);
 }
 
 /* Corner Rivets */
@@ -597,12 +677,18 @@ h2 {
   position: relative;
   padding: 0.8rem 0.85rem 0.7rem;
   background:
+    radial-gradient(
+      ellipse at 50% 40%,
+      rgba(240, 179, 92, calc(0.24 * var(--filament-warmth) * var(--lamp-level))) 0%,
+      transparent 70%
+    ),
     linear-gradient(180deg, #1b1209 0%, #2a1c0d 45%, #160e07 100%);
   border: 3px solid #3c291f;
   box-shadow:
     inset 0 4px 16px rgba(0, 0, 0, 0.9),
-    inset 0 0 28px rgba(240, 179, 92, 0.14);
+    inset 0 0 28px rgba(240, 179, 92, calc(0.2 * var(--filament-warmth)));
   overflow: hidden;
+  transform: translate3d(calc(var(--parallax-x) * 0.7), calc(var(--parallax-y) * 0.7), 0);
 }
 
 .dial-window::after {
@@ -672,16 +758,22 @@ h2 {
   box-shadow: 0 0 6px rgba(157, 255, 122, 0.8);
 }
 
+.dial-needle-carriage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transform: translate3d(calc(var(--needle-frac, 0.1) * 100%), 0, 0);
+}
+
 .dial-needle {
   position: absolute;
   top: 0;
   bottom: -4px;
-  left: 0%;
+  left: 0;
   width: 3px;
   transform: translateX(-50%);
   background: var(--ink-red);
   box-shadow: 0 0 10px rgba(255, 107, 112, 0.95);
-  transition: left 90ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dial-readout {
@@ -717,19 +809,42 @@ h2 {
   box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.45);
 }
 
-/* Signal VU Meter */
+/* Signal VU Meter & Magic-Eye Tube */
 .meter-row {
   display: grid;
   gap: 0.5rem;
 }
 
+.meter-pair {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
 .vu-meter {
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   padding: 0.5rem 0.7rem;
   background: var(--bg-recess);
   border: 1px solid var(--border-bakelite);
+}
+
+.magic-eye-wrap {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: var(--bg-recess);
+  border: 1px solid var(--border-bakelite);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.magic-eye-svg {
+  display: block;
 }
 
 .vu-label,
@@ -749,10 +864,12 @@ h2 {
 }
 
 .vu-fill {
-  width: 0%;
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
   background: linear-gradient(90deg, #b88b3d 0%, var(--ink-phosphor) 75%, var(--ink-red) 100%);
-  transition: width 100ms ease-out;
+  transition: transform 100ms ease-out;
 }
 
 .bleed-badge {
@@ -860,7 +977,14 @@ input[type="range"] {
   border: 3px solid #413034;
   box-shadow:
     inset 0 2px 14px rgba(0, 0, 0, 0.85),
+    0 0 28px rgba(157, 255, 122, calc(0.22 * var(--scope-glow))),
     0 6px 18px rgba(0, 0, 0, 0.55);
+  transform: translate3d(var(--parallax-x), var(--parallax-y), 0) scale(1);
+  transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 350ms ease;
+}
+
+.cabinet.is-locked-zoom .crt-bezel {
+  transform: translate3d(var(--parallax-x), var(--parallax-y), 0) scale(1.032);
 }
 
 .crt-header {
@@ -970,6 +1094,13 @@ input[type="range"] {
   color: var(--ink-red);
   font-size: 0.95rem;
   font-weight: 600;
+  opacity: 0;
+  transition: opacity 720ms ease;
+}
+
+.operator-note-card:not([hidden]) .note-body {
+  opacity: 1;
+  filter: url(#ink-bleed);
 }
 
 .way-home-link {
@@ -1118,6 +1249,47 @@ input[type="range"] {
   margin-bottom: 0.75rem;
 }
 
+.morse-lamp {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #362225;
+  border: 1px solid #090406;
+  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);
+  transition: background-color 60ms linear, box-shadow 60ms linear;
+}
+
+.morse-lamp.is-lit {
+  background: var(--ink-amber);
+  box-shadow: 0 0 12px rgba(240, 179, 92, 0.95);
+}
+
+.tape-slot {
+  position: relative;
+  height: 28px;
+  margin-bottom: 0.65rem;
+  padding: 0 0.5rem;
+  background: #090406;
+  border: 1px solid #442b31;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.tape-strip {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  background: var(--paper-tape);
+  color: var(--paper-ink);
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  transform: translate3d(0, 0, 0);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .morse-readouts {
   display: grid;
   gap: 0.35rem;
@@ -1157,7 +1329,62 @@ input[type="range"] {
   color: var(--ink-red);
 }
 
-/* Real Station Pages (index, guide, about) */
+/* Real Station Pages (index, guide, about) — shared bakelite & dial-glass materiality */
+.cabinet-panel {
+  position: relative;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(240, 179, 92, 0.05) 0%, transparent 45%),
+    linear-gradient(180deg, #231419 0%, #170c10 100%);
+  border: 3px solid #4d3238;
+  box-shadow:
+    inset 0 2px 0 rgba(241, 230, 214, 0.1),
+    inset 0 0 28px rgba(0, 0, 0, 0.6),
+    0 14px 32px rgba(0, 0, 0, 0.68);
+}
+
+.tape-heading,
+.tape-label {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  background: var(--paper-tape);
+  color: var(--paper-ink);
+  border-left: 4px solid var(--ink-red);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+
+.tape-heading {
+  margin-bottom: 0.75rem;
+}
+
+.tape-label {
+  font-size: 0.92rem;
+  margin-bottom: 0.8rem;
+}
+
+.dial-glass-card {
+  position: relative;
+  background:
+    linear-gradient(180deg, #1b120c 0%, #130b08 100%);
+  border: 2px solid #442f26;
+  box-shadow:
+    inset 0 3px 14px rgba(0, 0, 0, 0.85),
+    inset 0 0 18px rgba(240, 179, 92, 0.08);
+  overflow: hidden;
+}
+
+.dial-glass-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 248, 232, 0.06) 0%,
+    rgba(255, 248, 232, 0.015) 36%,
+    transparent 40%
+  );
+}
+
 .station-cards,
 .guide-grid {
   margin: 0;
@@ -1246,6 +1473,25 @@ input[type="range"] {
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .cabinet.is-cold-dim,
+  .cabinet.is-powering-down {
+    opacity: 1 !important;
+  }
+
+  .cabinet.is-locked-zoom .crt-bezel {
+    transform: none !important;
+  }
+
+  .operator-note-card:not([hidden]) .note-body {
+    filter: none !important;
+    opacity: 1 !important;
+  }
+
+  .atmosphere-canvas,
+  .static-veil {
+    display: none !important;
   }
 
   .crt-scanlines {
