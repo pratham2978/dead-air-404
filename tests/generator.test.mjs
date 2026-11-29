@@ -96,6 +96,9 @@ test('profanity and offensive words are filtered to neutral pool', () => {
     '/fuck/ass',
     '/shitpost',
     '/f4ck/sh1t',
+    '/fuuuuck/shiiiit',
+    '/b111tch/fcuk',
+    '/f\u0430ck',
     '/bitch/cunt/whore',
   ];
   for (const p of rudePaths) {

@@ -441,6 +441,23 @@ export function normalizePath(rawPath) {
   return clean;
 }
 
+const HOMOGLYPH_MAP = {
+  '\u0430': 'a', '\u0435': 'e', '\u0456': 'i', '\u043e': 'o',
+  '\u0440': 'p', '\u0441': 'c', '\u0443': 'y', '\u0445': 'x',
+  '\u043a': 'k', '\u0455': 's',
+};
+
+function foldMixedHomoglyphs(segment) {
+  // Only fold Cyrillic lookalikes when mixed with ASCII letters/digits (evasion check),
+  // leaving pure non-Latin paths to fall back cleanly to "static".
+  if (!/[a-z0-9]/.test(segment)) return segment;
+  let out = '';
+  for (const ch of segment) {
+    out += HOMOGLYPH_MAP[ch] || ch;
+  }
+  return out;
+}
+
 export function extractPathSegments(normalizedPath) {
   const rawSegments = normalizedPath
     .split('/')
@@ -449,7 +466,8 @@ export function extractPathSegments(normalizedPath) {
 
   const usable = [];
   for (const seg of rawSegments) {
-    const lettersAndDigits = seg.replace(/[^a-z0-9]/g, '').slice(0, 24);
+    const folded = foldMixedHomoglyphs(seg);
+    const lettersAndDigits = folded.replace(/[^a-z0-9]/g, '').slice(0, 24);
     if (lettersAndDigits.length > 0) {
       usable.push(lettersAndDigits);
     }
