@@ -3,6 +3,10 @@
 .assetsignore
 AI-LOG.md
 README.md
+TEST-REPORT.md
+package.json
+package-lock.json
+node_modules
 netlify.toml
 wrangler.jsonc
 scripts

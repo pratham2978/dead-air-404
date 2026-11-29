@@ -29,6 +29,9 @@ const BLOCKED_FILES = new Set([
   '/.assetsignore',
   '/AI-LOG.md',
   '/README.md',
+  '/TEST-REPORT.md',
+  '/package.json',
+  '/package-lock.json',
 ]);
 
 function resolveStaticPath(urlPath) {
