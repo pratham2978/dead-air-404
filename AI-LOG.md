@@ -32,6 +32,12 @@ This log records each development phase, the AI tool used, and its exact contrib
 - **Contribution**: Implemented hand-built single-line vector font (`js/vector-font.js`), phosphor persistence XY oscilloscope renderer (`js/scope.js`), and interactive receiver controller (`js/app.js`) wiring tuning knob drag, keyboard tuning (`Left`/`Right`, `Shift`, `PageUp`/`PageDown`), real station tuning cards, adjacent-channel bleed (`<= 0.8 MHz`), did-you-mean dial glide, full DOM transcript panel, and polite live-region announcements.
 - **Human Review / Verification**: Verified vector glyph coverage against all broadcast templates and ran headless Chrome smoke checks on nested 404 paths.
 
+## Phase 6 — WebAudio Synthesis & Reduced Motion Support
+- **AI Tool**: Antigravity IDE (Gemini 4 assistant)
+- **Contribution**: Created `js/audio.js` (zero-asset WebAudio engine generating pink-filtered static, transformer hum, carrier heterodyne whistle, faint adjacent bleed traces, and Morse sidetone, silent until user click) and patched `js/app.js` for `#audio-toggle` (`aria-pressed`) and `prefers-reduced-motion` ("Reveal the final broadcast" button + static scope frame).
+- **Human Review / Verification**: Ran `node --test tests/generator.test.mjs` (verifying zero unsafe DOM sinks) and HTTP module checks on `/js/audio.js`.
+
+
 
 
 

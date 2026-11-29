@@ -7,6 +7,7 @@ import {
 import { generateDeadStation } from './generator.js';
 import { suggestRealStations } from './did-you-mean.js';
 import { PhosphorScope } from './scope.js';
+import { RadioAudioEngine } from './audio.js';
 
 function getTargetPath() {
   if (window.location.pathname === '/_preview.html') {
@@ -234,9 +235,14 @@ function initApp() {
   if (scope && !isReducedMotion) {
     scope.start();
   }
+  const audio = new RadioAudioEngine();
 
   // DOM references
   const goBackBtn = document.getElementById('go-back-btn');
+  const audioToggleBtn = document.getElementById('audio-toggle');
+  const reducedMotionBar = document.getElementById('reduced-motion-bar');
+  const reducedRevealBtn = document.getElementById('reduced-reveal-btn');
+  const knobRow = document.querySelector('.knob-row');
   const slider = document.getElementById('freq-slider');
   const knob = document.getElementById('tuning-knob');
   const dialScale = document.getElementById('dial-scale');
@@ -393,6 +399,14 @@ function initApp() {
         bleed: evalState.bleed,
       });
     }
+
+    audio.update({
+      mode: evalState.mode,
+      signal: evalState.signal,
+      locked: evalState.locked,
+      bleed: evalState.bleed,
+      detuneTenths: currentTenths - deadStation.freqTenths,
+    });
   }
 
   function setFrequencyTenths(tenths, cancelGlide = true) {
@@ -505,6 +519,40 @@ function initApp() {
       transcriptToggle.setAttribute('aria-expanded', String(nextOpen));
     });
   }
+
+  if (audioToggleBtn) {
+    audioToggleBtn.addEventListener('click', async () => {
+      const active = await audio.toggle();
+      audioToggleBtn.setAttribute('aria-pressed', String(active));
+      audioToggleBtn.textContent = active ? 'Mute audio' : 'Unmute audio';
+    });
+  }
+
+  function applyReducedMotionState(reduced) {
+    isReducedMotion = Boolean(reduced);
+    if (scope) scope.setReducedMotion(isReducedMotion);
+    if (reducedMotionBar) reducedMotionBar.hidden = !isReducedMotion;
+    if (knobRow) {
+      const knobShell = knobRow.querySelector('.knob-shell');
+      if (knobShell) knobShell.hidden = isReducedMotion;
+    }
+  }
+
+  if (reducedRevealBtn) {
+    reducedRevealBtn.addEventListener('click', () => {
+      setFrequencyTenths(deadStation.freqTenths);
+      if (transcriptPanel && transcriptToggle) {
+        transcriptPanel.hidden = false;
+        transcriptToggle.setAttribute('aria-expanded', 'true');
+      }
+    });
+  }
+
+  applyReducedMotionState(isReducedMotion);
+  reducedMotionQuery.addEventListener('change', (e) => {
+    applyReducedMotionState(e.matches);
+    updateUI();
+  });
 
   renderDidYouMean(dymList, targetPath, (targetTenths) => {
     glideToTenths(targetTenths);
