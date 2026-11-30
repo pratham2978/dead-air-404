@@ -10,7 +10,7 @@
 
 ---
 
-## Judge's Quick Reference (60 seconds)
+## Judge's Quick Reference
 
 **1. Arrive at any missing URL:**
 ```
