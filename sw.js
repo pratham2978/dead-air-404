@@ -1,6 +1,6 @@
 import { REAL_ROUTES } from '/js/stations.js';
 
-const CACHE_NAME = 'dead-air-v4';
+const CACHE_NAME = 'dead-air-v5';
 
 const PRECACHE_URLS = [
   '/',

@@ -550,11 +550,11 @@ function initApp() {
     }
     lastExactDeadLock = isExactDead;
 
-    let ariaCondition = 'static';
+    let ariaCondition = 'dead air static';
     if (evalState.mode === 'real' && evalState.realStation) {
       const stationName = translate(currentLang, evalState.realStation.nameKey);
       const stationDesc = translate(currentLang, evalState.realStation.descKey);
-      ariaCondition = `live relay ${evalState.realStation.defaultName}`;
+      ariaCondition = `working station ${stationName}`;
       if (statusLamp) statusLamp.dataset.state = 'live';
       if (statusText) statusText.textContent = translate(currentLang, 'status.live');
       if (callsignSticker) callsignSticker.textContent = `${evalState.realStation.callsign} · LIVE`;
@@ -569,12 +569,12 @@ function initApp() {
       }
       if (operatorNote) operatorNote.hidden = true;
       announcePolite(
-        `Tuned to ${evalState.realStation.frequency} megahertz, live station ${evalState.realStation.defaultName}.`,
+        `Tuned to ${evalState.realStation.frequency} megahertz. Working station: ${stationName}.`,
       );
     } else if (evalState.mode === 'dead') {
       if (realCard) realCard.hidden = true;
       if (evalState.locked) {
-        ariaCondition = `locked on dead station ${deadStation.callsign}`;
+        ariaCondition = `carrier lock on ${deadStation.callsign}`;
         if (statusLamp) statusLamp.dataset.state = 'locked';
         if (statusText) statusText.textContent = translate(currentLang, 'status.locked');
         if (callsignSticker) callsignSticker.textContent = `${deadStation.callsign} · ${deadStation.yearSilent}`;
@@ -591,29 +591,29 @@ function initApp() {
             listEl: stationLogList,
           });
         }
-        const fullBroadcastAnnouncement = `${deadStation.callsign} at ${deadStation.frequency} megahertz from ${deadStation.town}, silent ${deadStation.yearSilent}. ${deadStation.lines.join(' ')} Operator note: ${deadStation.finalNote}`;
+        const fullBroadcastAnnouncement = `${deadStation.callsign} locked at ${deadStation.frequency} megahertz, ${deadStation.town}, silent since ${deadStation.yearSilent}. ${deadStation.lines.join(' ')} Operator note: ${deadStation.finalNote}`;
         announcePolite(fullBroadcastAnnouncement, !deadRevealedOnce);
         deadRevealedOnce = true;
       } else {
-        ariaCondition = 'weak signal';
+        ariaCondition = 'weak carrier';
         if (statusLamp) statusLamp.dataset.state = 'weak';
         if (statusText) statusText.textContent = translate(currentLang, 'status.weak');
-        if (callsignSticker) callsignSticker.textContent = 'SIGNAL RISING...';
+        if (callsignSticker) callsignSticker.textContent = 'FAINT CARRIER...';
         if (operatorNote) operatorNote.hidden = true;
-        announcePolite(`${freqText} megahertz, weak carrier signal rising.`);
+        announcePolite(`${freqText} megahertz. Faint carrier in the hiss.`);
       }
     } else {
       if (realCard) realCard.hidden = true;
       if (operatorNote) operatorNote.hidden = true;
       if (evalState.bleed) {
-        ariaCondition = `adjacent bleed from ${evalState.bleed.station.callsign}`;
+        ariaCondition = `channel bleed from ${evalState.bleed.station.callsign}`;
         if (statusLamp) statusLamp.dataset.state = 'bleed';
         if (statusText) statusText.textContent = translate(currentLang, 'status.bleed');
       } else {
         if (statusLamp) statusLamp.dataset.state = 'static';
         if (statusText) statusText.textContent = translate(currentLang, 'status.dead_air');
       }
-      if (callsignSticker) callsignSticker.textContent = 'SEARCHING...';
+      if (callsignSticker) callsignSticker.textContent = 'SCANNING...';
     }
 
     if (slider) {

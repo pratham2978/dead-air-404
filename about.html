@@ -32,32 +32,45 @@
         <span class="rivet"></span><span class="rivet"></span>
         <span class="rivet"></span><span class="rivet"></span>
       </div>
-      <p class="status-badge">HTTP 200 // LIVE RELAY · 101.3 MHz</p>
+      <p class="status-badge">HTTP 200 // ACTIVE STATION · 101.3 MHz</p>
       <h1 class="tape-heading">Night Watch Log</h1>
       <p>
         Long after the town relays closed for winter, the night operator never stopped transmitting the
         way home. Even on unlisted frequencies where maps run out of ink, he keeps a faint carrier warm
-        in the static—waiting for anyone who taps <strong>HOME</strong> on the brass key so he can send
-        back the glowing <strong>WAY HOME</strong> beacon toward 88.1 MHz.
+        in the hiss—waiting for anyone who taps <strong>HOME</strong> on the brass key so he can send
+        back the glowing <strong>WAY HOME</strong> signal toward 88.1 MHz.
       </p>
     </section>
 
     <section class="guide-grid">
       <article class="guide-card dial-glass-card">
-        <h2 class="tape-label">Deterministic Ghost Synthesis</h2>
+        <h2 class="tape-label">Deterministic Seeded Generation</h2>
         <p>
-          Every missing URL is normalized cleanly (query and hash dropped, Unicode NFKC, trailing slashes
-          trimmed), filtered for safety, and hashed with <code>xmur3</code> + <code>mulberry32</code>.
-          The resulting frequency sits between 87.6 and 107.9 MHz at least <span data-clearance-mhz>0.8 MHz</span> clear of all working stations.
+          In <code>js/generator.js</code> and <code>js/filter.js</code>, every missing URL drops its query
+          and hash, runs Unicode NFKC normalization and diacritic stripping, and passes through an
+          offensive-word and homoglyph filter before <code>xmur3</code> + <code>mulberry32</code> derive the
+          station record. Frequencies are selected from 87.6–107.9 MHz at least
+          <span data-clearance-mhz>0.8 MHz</span> clear of all three working stations.
         </p>
       </article>
 
       <article class="guide-card dial-glass-card">
-        <h2 class="tape-label">Zero-Dependency Craft</h2>
+        <h2 class="tape-label">Phosphor Persistence &amp; WebAudio</h2>
         <p>
-          Built with vanilla HTML, CSS, ES modules, Canvas 2D vector polylines, and synthesized WebAudio
-          static—with zero trackers, zero external CDN requests, and full HTTP 404 status compliance on
-          every missing route.
+          The receiver renders single-line vector glyphs (<code>js/vector-font.js</code>) onto an offscreen
+          phosphor persistence buffer with velocity-weighted beam brightness (<code>js/scope.js</code>).
+          Within 0.8 MHz of another channel, adjacent-channel bleed mixes into both the scope trace and
+          the WebAudio signal graph (<code>js/audio.js</code>), which stays silent until user consent.
+        </p>
+      </article>
+
+      <article class="guide-card dial-glass-card">
+        <h2 class="tape-label">Status-Preserving Offline &amp; Security</h2>
+        <p>
+          Netlify serves <code>404.html</code> with real HTTP 404 (<code>netlify.toml</code>) and zero SPA
+          catch-all. Our network-first Service Worker (<code>sw.js</code>) preserves live server statuses,
+          synthesizes an offline <code>Response(..., { status: 404 })</code> for missing paths, and pairs
+          strict <code>textContent</code>-only DOM updates with WCAG AA contrast and reduced-motion parity.
         </p>
       </article>
     </section>

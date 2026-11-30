@@ -1,8 +1,8 @@
 # DEAD AIR — Automated Test & Audit Report
 
-- **Date**: 2026-11-29T19:27:11.279Z
-- **Commit**: `2c1b532`
-- **Target**: `https://dead-air-404.netlify.app`
+- **Date**: 2026-11-30T06:34:33.919Z
+- **Commit**: `705d434`
+- **Target**: `local dev-server`
 
 | Area | Test | Result | Details |
 |---|---|---|---|
@@ -24,9 +24,9 @@
 | E2E (chromium) | axe-core zero serious/critical violations on 404 & real routes | PASS | violations=0 |
 | E2E (chromium) | Zero console/page errors across browser run | PASS | errors=0 |
 | E2E (chromium) | Offline SW preserves 404 on /ghost and 200 on / | PASS | ctrl=true, /ghost=404, /=200 |
-| E2E (chromium) | First English load under 400 KB budget | PASS | 254.6 KB transferred |
-| E2E (chromium) | 4x CPU throttle >= 30 fps over 10s dial drag | PASS | 53.1 fps (p95 frame 33.3 ms) |
-| E2E (chromium) | 60s dial sweep heap flat (no leak) | PASS | delta 0.12 MB (2.88 -> 3.00 MB) |
+| E2E (chromium) | First English load under 400 KB budget | PASS | 220.3 KB transferred |
+| E2E (chromium) | 4x CPU throttle >= 30 fps over 10s dial drag | PASS | 55.1 fps (p95 frame 33.3 ms) |
+| E2E (chromium) | 60s dial sweep heap flat (no leak) | PASS | delta 0.08 MB (2.44 -> 2.52 MB) |
 | E2E (firefox) | 404 document status on shallow & nested URLs | PASS | shallow=404, nested=404 |
 | E2E (firefox) | Zero external requests & Devanagari lazy-load deferred on EN | PASS | 3rdParty=0, failedAssets=0 |
 | E2E (firefox) | Dial tunes to dead station, announces live region & unlocks WAY HOME | PASS | lamp=locked |
@@ -57,4 +57,4 @@
 | E2E (webkit) | No horizontal overflow across viewports & 200% zoom | PASS | 360x640:ok, 390x844:ok, 768x1024:ok, 1440x900:ok, 1920x1080:ok |
 | E2E (webkit) | axe-core zero serious/critical violations on 404 & real routes | PASS | violations=0 |
 | E2E (webkit) | Zero console/page errors across browser run | PASS | errors=0 |
-| Lighthouse | Remote /_preview.html deleted check | PASS | Skipped remote Lighthouse (preview file intentionally absent/404 in prod) |
+| Lighthouse | /_preview.html Perf / A11y / Best Practices >= 95 | PASS | Perf=99, A11y=100, BP=100 |

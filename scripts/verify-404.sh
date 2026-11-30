@@ -34,7 +34,7 @@ FAILURES=0
 TMP_BODY="$(mktemp)"
 trap 'rm -f "$TMP_BODY"' EXIT
 
-CURL_COMMON=(-sS -g --path-as-is)
+CURL_COMMON=(-sS -g --path-as-is --http1.1)
 if [[ "$BASE_URL" == http://127.0.0.1* || "$BASE_URL" == http://localhost* ]]; then
   CURL_COMMON+=(--noproxy "*")
 fi

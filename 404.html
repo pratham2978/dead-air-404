@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>404 — DEAD AIR // Last Transmission</title>
-  <meta name="description" content="This page does not exist. Tune the night receiver to find the last transmission or return to a working station.">
+  <meta name="description" content="This page doesn't exist. Tune the night receiver across 87.6–107.9 MHz to find the last broadcast, or follow WAY HOME back to a working station.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/app.css">
   <noscript><style>.js-only{display:none!important}</style></noscript>
 </head>
-<!-- Night Operator's Note: If you find dead air, answer on the brass key: .... --- -- . (HOME) or ... --- ... (SOS) -->
+<!-- Night operator's note: answer on the brass key — .... --- -- . (HOME) or ... --- ... (SOS) -->
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <canvas id="atmosphere-canvas" class="atmosphere-canvas js-only" aria-hidden="true"></canvas>
@@ -50,7 +50,7 @@
       </div>
       <noscript>
         <div class="noscript-box">
-          <p>The interactive radio receiver requires JavaScript, so the dial and oscilloscope are off. You can still tune directly to any working station below:</p>
+          <p>The interactive receiver requires JavaScript. The dial and scope are off. Working stations are still reachable below:</p>
           <ul>
             <li><a href="/">88.1 MHz — Station Index (Home)</a></li>
             <li><a href="/guide.html">94.5 MHz — Operator Field Guide</a></li>
@@ -60,7 +60,7 @@
       </noscript>
     </section>
 
-    <section class="cabinet js-only" aria-label="Shortwave and FM Night Receiver">
+    <section class="cabinet js-only" aria-label="FM Night Receiver — Model R-404">
       <div class="cabinet-rivets" aria-hidden="true">
         <span class="rivet"></span>
         <span class="rivet"></span>
@@ -125,7 +125,7 @@
             </div>
           </div>
 
-          <p class="dial-instruction" id="dial-hint" data-i18n="dial.hint">Turn the dial to find the last broadcast</p>
+          <p class="dial-instruction" id="dial-hint" data-i18n="dial.hint">Sweep the dial to find the silent carrier</p>
 
           <div class="meter-row">
             <div class="meter-pair">
@@ -136,7 +136,7 @@
                 </div>
                 <span class="vu-value" id="signal-percent">0%</span>
               </div>
-              <div class="magic-eye-wrap" aria-hidden="true" title="Magic-eye tuning tube">
+              <div class="magic-eye-wrap" aria-hidden="true" title="Tuning indicator tube">
                 <svg id="magic-eye-svg" class="magic-eye-svg" viewBox="0 0 64 64" width="52" height="52">
                   <circle cx="32" cy="32" r="29" fill="#071108" stroke="#4d3238" stroke-width="3"/>
                   <path id="magic-eye-glow" d="M 32 32 L 56 16 A 27 27 0 1 1 8 16 Z" fill="#9dff7a" fill-opacity="0.82"/>
@@ -158,11 +158,11 @@
                 class="knurled-knob"
                 id="tuning-knob"
                 role="presentation"
-                title="Drag to tune frequency"
+                title="Turn dial to tune frequency"
               >
                 <span class="knob-dimple" aria-hidden="true"></span>
               </div>
-              <span class="knob-caption" data-i18n="dial.drag">DRAG DIAL</span>
+              <span class="knob-caption" data-i18n="dial.drag">TURN DIAL</span>
             </div>
 
             <div class="slider-stack">
@@ -198,7 +198,7 @@
           <div class="crt-bezel">
             <div class="crt-header">
               <span class="crt-label">XY PHOSPHOR MONITOR</span>
-              <span class="callsign-sticker" id="callsign-sticker">SEARCHING...</span>
+              <span class="callsign-sticker" id="callsign-sticker">SCANNING...</span>
             </div>
             <div class="crt-screen-wrap">
               <canvas id="scope-canvas" width="560" height="310" aria-hidden="true"></canvas>
@@ -209,14 +209,14 @@
           <div class="sr-only" id="live-status" aria-live="polite" aria-atomic="true"></div>
 
           <div class="real-station-card" id="real-station-card" hidden>
-            <p class="real-station-kicker" id="real-station-kicker">LIVE RELAY DETECTED</p>
+            <p class="real-station-kicker" id="real-station-kicker">ACTIVE STATION ON AIR</p>
             <h2 class="real-station-title" id="real-station-title">Station Index</h2>
             <p class="real-station-desc" id="real-station-desc"></p>
             <a class="btn btn--primary" id="real-station-link" href="/">Tune in: Station Index</a>
           </div>
 
           <div class="operator-note-card" id="operator-note" hidden>
-            <p class="note-kicker" data-i18n="note.kicker">NIGHT OPERATOR NOTE (RECORDING INK)</p>
+            <p class="note-kicker" data-i18n="note.kicker">NIGHT OPERATOR · RECORDING INK</p>
             <p class="note-body" id="operator-note-text"></p>
             <a class="way-home-link" id="way-home-link" href="/" data-i18n="note.way_home">WAY HOME → 88.1 MHz</a>
           </div>
@@ -235,10 +235,10 @@
               class="btn btn--secondary"
               id="screenshot-btn"
               data-i18n="share.button"
-            >Save screenshot of this signal</button>
+            >Save signal screenshot</button>
           </div>
 
-          <section id="transcript-panel" class="transcript-panel" hidden aria-label="Broadcast transcript">
+          <section id="transcript-panel" class="transcript-panel" hidden aria-label="Final broadcast transcript">
             <div class="transcript-meta">
               <span id="tx-callsign"></span> ·
               <span id="tx-freq"></span> ·
@@ -260,8 +260,8 @@
 
       <div class="lower-panels">
         <section class="did-you-mean-panel" id="did-you-mean-panel" aria-labelledby="dym-heading">
-          <h2 id="dym-heading" data-i18n="dym.heading">Nearby Working Stations</h2>
-          <p class="panel-desc" data-i18n="dym.desc">Closest active pages on this receiver band:</p>
+          <h2 id="dym-heading" data-i18n="dym.heading">Working Stations on This Band</h2>
+          <p class="panel-desc" data-i18n="dym.desc">Three working stations broadcast continuously on this dial:</p>
           <ul class="dym-list" id="dym-list"></ul>
         </section>
 
@@ -271,7 +271,7 @@
             <span class="morse-code-hint">HOME = .... --- -- .</span>
           </div>
           <p class="panel-desc" data-i18n="morse.desc">
-            The night operator never stopped transmitting the way home. Tap KEY (or Space while this panel is focused) to answer HOME or SOS.
+            Tap the brass KEY (or press Space while focused) to send HOME or SOS. The dial lamp remembers.
           </p>
           <div class="morse-controls">
             <button type="button" class="btn btn--brass" id="morse-key-btn">KEY</button>
@@ -293,9 +293,9 @@
           </div>
           <div class="sr-only" id="morse-live" aria-live="polite" aria-atomic="true"></div>
           <div class="operator-log-secret" id="operator-log-secret" hidden>
-            <p class="secret-kicker" data-i18n="morse.secret_kicker">WAY HOME SIGNAL RECEIVED // OPERATOR LOG UNLOCKED</p>
+            <p class="secret-kicker" data-i18n="morse.secret_kicker">WAY HOME RECEIVED // OPERATOR LOG OPEN</p>
             <p id="operator-secret-text" data-i18n="morse.secret_body">
-              “Heard your brass key loud and clear through the rain. Keep your lamp lit—88.1 MHz is always open to bring you home.”
+              “Heard your brass key through the rain. Tube filament is warm—88.1 MHz stays open until you clear.”
             </p>
             <a class="way-home-link" href="/" data-i18n="morse.secret_link">Return via 88.1 MHz — Station Index</a>
           </div>
@@ -306,7 +306,7 @@
 
   <footer class="site-footer">
     <p class="lore-echo" data-i18n="footer.lore">
-      The night operator never stopped transmitting the way home. Key HOME to answer; follow WAY HOME back to 88.1 MHz.
+      The night operator never stopped transmitting the way home. Send HOME on the brass key; follow WAY HOME to 88.1 MHz.
     </p>
     <nav class="footer-nav" aria-label="Real stations">
       <a href="/">88.1 MHz · Station Index</a>

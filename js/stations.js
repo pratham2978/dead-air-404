@@ -15,7 +15,7 @@ export const REAL_STATIONS = Object.freeze([
     nameKey: 'station.index.name',
     defaultName: 'Station Index',
     descKey: 'station.index.desc',
-    defaultDesc: 'Master directory of all live relay frequencies.',
+    defaultDesc: 'Directory of all working station frequencies.',
     tokens: [
       'home', 'index', 'main', 'start', 'root', 'station', 'stations',
       'directory', 'hub', 'lobby', 'dead', 'air', 'way', 'back', 'return',
@@ -31,7 +31,7 @@ export const REAL_STATIONS = Object.freeze([
     nameKey: 'station.guide.name',
     defaultName: 'Operator Field Guide',
     descKey: 'station.guide.desc',
-    defaultDesc: 'Tuning instructions, Morse key chart, and band map.',
+    defaultDesc: 'Dial tuning, phosphor scope notes, and Morse key chart.',
     tokens: [
       'guide', 'manual', 'help', 'faq', 'morse', 'key', 'how', 'tune',
       'tuning', 'oscilloscope', 'scope', 'dial', 'docs', 'reference', 'map',
@@ -47,7 +47,7 @@ export const REAL_STATIONS = Object.freeze([
     nameKey: 'station.about.name',
     defaultName: 'Night Watch Log',
     descKey: 'station.about.desc',
-    defaultDesc: 'Station lore, broadcast architecture, and credits.',
+    defaultDesc: 'Station lore, seeded synthesis, offline 404, and credits.',
     tokens: [
       'about', 'readme', 'lore', 'story', 'credits', 'info', 'log',
       'history', 'notes', 'dispatch', 'author', 'disclosure', 'night',

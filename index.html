@@ -32,51 +32,52 @@
         <span class="rivet"></span><span class="rivet"></span>
         <span class="rivet"></span><span class="rivet"></span>
       </div>
-      <p class="status-badge">HTTP 200 // LIVE RELAY · 88.1 MHz</p>
+      <p class="status-badge">HTTP 200 // ACTIVE STATION · 88.1 MHz</p>
       <h1 class="tape-heading">DEAD AIR — Station Index</h1>
       <p>
-        Welcome to the active carrier. Every real page here broadcasts at a fixed FM frequency.
-        Any unmapped address hides between them as a silent station at least <span data-clearance-mhz>0.8 MHz</span> clear of active stations.
+        The dial lamp is steady here. Three working stations hold fixed channels across the 87.6–107.9 MHz
+        receiver band. Any missing URL maps deterministically via <code>js/generator.js</code> to a silent
+        carrier at least <span data-clearance-mhz>0.8 MHz</span> clear of every working station.
       </p>
     </section>
 
     <section class="station-directory cabinet-panel" aria-labelledby="directory-heading">
-      <h2 id="directory-heading" class="tape-label">Active Relay Frequencies</h2>
+      <h2 id="directory-heading" class="tape-label">Working Stations on This Band</h2>
       <ul class="station-cards">
         <li class="station-card dial-glass-card">
           <span class="freq-tag">88.1 MHz · WDAX-FM</span>
           <h3><a href="/">Station Index (Home)</a></h3>
-          <p>You are tuned here now. Master index and safe harbor for lost listeners.</p>
+          <p>You are tuned here now. Way home beacon and directory of all working frequencies.</p>
         </li>
         <li class="station-card dial-glass-card">
           <span class="freq-tag">94.5 MHz · KFDG-FM</span>
           <h3><a href="/guide.html">Operator Field Guide</a></h3>
-          <p>How to operate the tuning dial, read the XY phosphor oscilloscope, and tap Morse replies.</p>
+          <p>Dial mechanics, phosphor persistence scope reading, reduced-motion parity, and Morse key chart.</p>
         </li>
         <li class="station-card dial-glass-card">
           <span class="freq-tag">101.3 MHz · WNTE-FM</span>
           <h3><a href="/about.html">Night Watch Log</a></h3>
-          <p>Background lore of the night operator, deterministic frequency synthesis, and open credits.</p>
+          <p>Night-operator lore, deterministic seeded generation, status-preserving offline fallback, and WCAG AA notes.</p>
         </li>
       </ul>
     </section>
 
     <section class="sample-ghosts cabinet-panel" aria-labelledby="ghost-samples-heading">
-      <h2 id="ghost-samples-heading" class="tape-label">Sample Unlisted Frequencies (Real HTTP 404)</h2>
+      <h2 id="ghost-samples-heading" class="tape-label">Sample Silent Frequencies (HTTP 404)</h2>
       <p>
-        Follow any of these unindexed coordinates to hear a unique dead station generated from its URL path:
+        Open any unmapped path below to receive a genuine HTTP 404 document status and tune its dead station:
       </p>
       <ul class="ghost-links">
-        <li><a href="/deep/lost/page">/deep/lost/page</a> — deep nested relay echo</li>
-        <li><a href="/midnight/lantern/pier">/midnight/lantern/pier</a> — coastal fog carrier</li>
-        <li><a href="/archive/tape/four">/archive/tape/four</a> — late-shift reel fragment</li>
+        <li><a href="/deep/lost/page">/deep/lost/page</a> — KHAL-404 · 97.5 MHz · Alder Hollow, OR</li>
+        <li><a href="/midnight/lantern/pier">/midnight/lantern/pier</a> — WAQR-404 · 105.1 MHz · Stillwater Basin, WY</li>
+        <li><a href="/lighthouse/fog/signal">/lighthouse/fog/signal</a> — KAYN-404 · 99.1 MHz · Ryegrass Valley, SD</li>
       </ul>
     </section>
   </main>
 
   <footer class="site-footer">
     <p class="lore-echo">
-      The night operator never stopped transmitting the way home. Key HOME when lost; follow WAY HOME back to 88.1 MHz.
+      The night operator never stopped transmitting the way home. Send HOME on the brass key; follow WAY HOME to 88.1 MHz.
     </p>
   </footer>
   <script type="module" src="/js/sw-register.js"></script>

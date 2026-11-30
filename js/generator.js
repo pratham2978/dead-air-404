@@ -85,25 +85,25 @@ export const TOWNS = Object.freeze([
 ]);
 
 export const OPERATOR_NOTES = Object.freeze([
-  'Tape spool ran out at 03:12. Key HOME if you need the relay.',
+  'Tape spool ran out at 03:12. Key HOME if you need the way home.',
   'I left the porch bulb burning on 88.1. Follow the tone back.',
-  'Nobody enters this frequency by accident. Answer HOME on the key.',
-  'Coffee is cold, transmitter is warm. Turn down toward 88.1.',
-  'Logbook page missing since autumn. Send HOME to wake the relay.',
-  'Dead air is only quiet water. Steer for 88.1 before dawn.',
-  'Do not linger between channels. I will wait until you clear.',
+  'Nobody lands on this frequency by chance. Send HOME on the brass key.',
+  'Coffee is cold, tube filament is warm. Turn down toward 88.1.',
+  'Logbook page missing since autumn. Key HOME to wake the station.',
+  'Dead air is only quiet water. Tune toward 88.1 before dawn.',
+  'Do not linger in the static. I will keep the dial lamp lit.',
   'Signal lamp still glows in the booth. Key HOME when ready.',
-  'This frequency closed decades ago, yet someone always tunes in.',
+  'This frequency closed decades ago, yet the carrier never cooled.',
   'I marked the return path in Morse. Listen for the steady beacon.',
-  'Wind took the south mast, not the promise. 88.1 is still open.',
-  'Keep your hands warm on the dial. Way home sits at 88.1.',
-  'Thank you for listening through the static. Go gently back.',
-  'Night shift never clocked out. Tap HOME if you want company.',
-  'The map stopped updating, not the lighthouse. Return to index.',
-  'Carrier holds steady for lost travelers. Tune 88.1 for harbor.',
+  'Wind took the south mast, not the schedule. 88.1 is still open.',
+  'Keep your hand steady on the dial. Way home sits at 88.1.',
+  'Thank you for listening through the hiss. Go gently back.',
+  'Night watch never clocked out. Tap HOME on the brass key.',
+  'The map stopped printing, not the beacon. Return to 88.1.',
+  'Carrier holds steady in the rain. Tune 88.1 for Station Index.',
 ]);
 
-// Helper to build 44 distinct 3-to-5 line broadcast templates (strict ASCII uppercase <= 36 chars/line).
+// Helper to build 56 distinct 3-to-5 line broadcast templates (strict ASCII uppercase <= 36 chars/line).
 function w(words, idx) {
   return words[idx % words.length].toUpperCase();
 }
@@ -226,7 +226,7 @@ export const BROADCAST_TEMPLATES = Object.freeze([
     'TUNE 94.5 FOR THE FIELD GUIDE.',
   ],
   (ctx) => [
-    'HELLO FROM AN EMPTY BOOTH.',
+    'TAPE HISS OVER AN EMPTY BOOTH.',
     `NO RECORD OF ${w(ctx.words, 0)} HERE.`,
     'HOLD THE BRASS KEY DOWN FOR',
     'HOME AND I WILL ANSWER.',
@@ -304,16 +304,16 @@ export const BROADCAST_TEMPLATES = Object.freeze([
     'SHINING AT 88.1, 94.5, 101.3.',
   ],
   (ctx) => [
-    `ANNOUNCING ZERO TRAFFIC FOR`,
-    `${twoWords(ctx.words)}.`,
+    `ZERO TRAFFIC ON ${ctx.callsign}.`,
+    `FILED UNDER: ${twoWords(ctx.words)}`,
     `CLOSED IN ${ctx.year}.`,
-    'MAY YOUR NEXT TURN BE BRIGHTER.',
+    'DIAL BACK TO 88.1 BEFORE DAWN.',
   ],
   (ctx) => [
-    'GLASS DIAL GLOWS PALE AMBER.',
-    `STOPPED AT ${w(ctx.words, 0)}.`,
-    'NOTHING IS BROKEN IN YOU',
-    'FOR WANDERING OFF THE MAP.',
+    'DIAL LAMP GLOWS PALE AMBER.',
+    `NEEDLE STOPPED AT ${w(ctx.words, 0)}.`,
+    'NOTHING IS WRONG WITH YOUR SET.',
+    'JUST AN OLD GAP IN THE BAND.',
   ],
   (ctx) => [
     'WAIT ONE BREATH ON THE CARRIER.',
@@ -386,6 +386,78 @@ export const BROADCAST_TEMPLATES = Object.freeze([
     `ONLY FOR ${w(ctx.words, 0)} ONCE.`,
     'READ IT, KEEP THE MEMORY,',
     'THEN TUNE HOME SAFELY.',
+  ],
+  (ctx) => [
+    'BAKELITE CABINET STILL WARM.',
+    `NO SHEET FILED AS ${w(ctx.words, 0)}.`,
+    'ONLY THE DIAL CORD TURNS HERE.',
+    `RETURN TO ${ctx.homeFreq} STATION INDEX.`,
+  ],
+  (ctx) => [
+    `SOLDER JOINT COLD SINCE ${ctx.year}.`,
+    `YET ${w(ctx.words, 0)} STILL HUMS.`,
+    'A PHANTOM CARRIER ON THE GLASS.',
+    'KEY HOME FOR THE WAY BACK.',
+  ],
+  (ctx) => [
+    `NIGHT WATCH LOG // ${ctx.townShort}`,
+    `UNKNOWN ADDRESS: ${w(ctx.words, 0)}`,
+    'RAIN ON THE TIN ROOF OUTSIDE.',
+    'NO ONE LIVES AT THIS FREQUENCY.',
+  ],
+  (ctx) => [
+    'REEL SPLICE CLICKED PAST ZERO.',
+    `RECOVERED WORD: ${w(ctx.words, 0)}`,
+    `OPERATOR ${ctx.opLast} LEFT THE LAMP`,
+    `BURNING ON ${ctx.homeFreq} FM.`,
+  ],
+  (ctx) => [
+    'PHOSPHOR TRACE FADES SLOWLY.',
+    `YOU ASKED FOR ${trail(ctx.words)}`,
+    'THE LOGBOOK ENDS AT PAGE FOUR.',
+    'TRY 94.5 FOR THE FIELD GUIDE.',
+  ],
+  (ctx) => [
+    `TOWER BEACON DARK IN ${ctx.townShort}.`,
+    `CALLING: ${twoWords(ctx.words)}`,
+    'NO RESPONSE FROM THE VALLEY.',
+    'ONLY TAPE HISS AND TIME.',
+  ],
+  (ctx) => [
+    'BRASS KEY TAPPED ONCE AT 04:00.',
+    `ECHO RETURNED: ${w(ctx.words, 0)}`,
+    'SOME FREQUENCIES REMEMBER',
+    'NAMES THE INDEX FORGOT.',
+  ],
+  (ctx) => [
+    `DIAL CORD SLIPPED NEAR ${ctx.freq}.`,
+    `FOUND ONLY ${w(ctx.words, 0)} IN DUST.`,
+    'THREE WORKING STATIONS WAIT.',
+    'TURN LEFT TOWARD 88.1 MHZ.',
+  ],
+  (ctx) => [
+    'VACUUM TUBE GLOWS LOW ORANGE.',
+    `THIS IS ${ctx.callsign}, OFF AIR.`,
+    `NO FILE FOR ${w(ctx.words, 0)}`,
+    'SINCE THE WINTER OF ' + ctx.year + '.',
+  ],
+  (ctx) => [
+    'PAPER TAPE RAN OFF THE SPOOL.',
+    `LAST LETTERS: ${twoWords(ctx.words)}`,
+    'IF YOU ARE STILL LISTENING,',
+    'ANSWER HOME ON THE KEY.',
+  ],
+  (ctx) => [
+    'QUIET HOUR ON THE FM BAND.',
+    `NO STATION AT ${w(ctx.words, 0)}.`,
+    'THE NIGHT OPERATOR WAITS AT',
+    `${ctx.homeFreq}, ${ctx.guideFreq}, AND ${ctx.aboutFreq}.`,
+  ],
+  (ctx) => [
+    `${ctx.clock} AM. COFFEE GONE COLD.`,
+    `CHECKED THE SHELF FOR ${w(ctx.words, 0)}.`,
+    'ONLY CEDAR DUST AND STATIC.',
+    'FOLLOW WAY HOME BACK TO INDEX.',
   ],
 ]);
 

@@ -32,43 +32,44 @@
         <span class="rivet"></span><span class="rivet"></span>
         <span class="rivet"></span><span class="rivet"></span>
       </div>
-      <p class="status-badge">HTTP 200 // LIVE RELAY · 94.5 MHz</p>
+      <p class="status-badge">HTTP 200 // ACTIVE STATION · 94.5 MHz</p>
       <h1 class="tape-heading">Operator Field Guide</h1>
       <p>
-        Missing addresses are not dead ends—each one maps deterministically to a quiet FM carrier
-        hidden between the three working relay stations.
+        Missing routes are not dead ends—each path maps deterministically (<code>js/generator.js</code>) to a
+        silent FM carrier between 87.6 and 107.9 MHz, at least 0.8 MHz clear of the three working stations.
       </p>
     </section>
 
     <section class="guide-grid">
       <article class="guide-card dial-glass-card">
-        <h2 class="tape-label">1. Tuning the Receiver</h2>
-        <p>Drag the knurled brass dial, slide the accessible range control, or use keyboard navigation:</p>
+        <h2 class="tape-label">1. Tuning the Dial</h2>
+        <p>Turn the knurled dial, slide the accessible range control, or use keyboard controls:</p>
         <ul>
           <li><strong>Left / Right Arrow</strong>: step 0.2 MHz (hold <strong>Shift</strong> for 0.1 MHz fine tuning)</li>
-          <li><strong>PageUp / PageDown</strong>: coarse sweep by 1.0 MHz</li>
-          <li><strong>Reduced Motion</strong>: use the <em>Reveal the final broadcast</em> button to lock immediately</li>
+          <li><strong>PageUp / PageDown</strong>: sweep 1.0 MHz per step</li>
+          <li><strong>Reduced-motion parity</strong>: <em>Reveal the final broadcast</em> locks the carrier immediately with a static scope frame</li>
         </ul>
       </article>
 
       <article class="guide-card dial-glass-card">
-        <h2 class="tape-label">2. Reading the Oscilloscope</h2>
+        <h2 class="tape-label">2. Signal, Bleed &amp; Transcript</h2>
         <p>
-          As your needle approaches the hidden carrier, static softens and the phosphor electron beam
-          coalesces into the station's final 3 to 5 lines. Within 0.8 MHz of another channel, faint
-          adjacent-channel bleed mixes onto the trace.
+          As the needle approaches the carrier, the offscreen phosphor persistence trace (<code>js/scope.js</code>)
+          morphs from an idle Lissajous figure into single-line vector glyphs (<code>js/vector-font.js</code>).
+          Within 0.8 MHz of a neighbouring channel, adjacent-channel bleed enters the trace and audio graph.
         </p>
         <p>
-          Every transmission is also available in plain text via <strong>Read the transcript</strong> and
-          announced to screen readers once tuned.
+          Full text always lives in the DOM via <strong>Read the transcript</strong>, announced politely through
+          a throttled <code>aria-live</code> region with WCAG AA contrast across all states.
         </p>
       </article>
 
       <article class="guide-card dial-glass-card">
-        <h2 class="tape-label">3. Answering in Morse</h2>
+        <h2 class="tape-label">3. Answering on the Brass Key</h2>
         <p>
-          The night operator listens on the brass key. Short taps (&lt; 200 ms) form dots; longer presses
-          form dashes. Pause 600 ms between letters.
+          The night operator listens on <code>js/morse.js</code>. Short taps (&lt; 200 ms) register dots; longer
+          presses register dashes (600 ms letter gap). <code>Space</code> is captured only when the key or Morse
+          panel holds focus.
         </p>
         <ul>
           <li><code>H</code> = <code>....</code> · <code>O</code> = <code>---</code> · <code>M</code> = <code>--</code> · <code>E</code> = <code>.</code></li>

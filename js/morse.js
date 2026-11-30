@@ -174,7 +174,7 @@ export class MorseController {
     this.renderTape();
 
     if (this.liveEl) {
-      this.liveEl.textContent = `Morse letter ${ch}. Decoded ${this.decodedText}`;
+      this.liveEl.textContent = `Keyed ${ch}. Tape reads ${this.decodedText}.`;
     }
 
     const compact = this.decodedText.replace(/\s+/g, '');

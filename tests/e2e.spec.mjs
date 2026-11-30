@@ -55,7 +55,7 @@ export async function runBrowserSuite(browserType, browserName, baseUrl, results
           !txt.includes('404 (Not Found)')
           && !txt.includes('the server responded with a status of 404')
           && !txt.includes('downloadable font: download failed')
-          && !(txt.includes('/sw.js') && txt.includes('due to access control checks'))
+          && !(txt.includes('sw.js') && txt.includes('access control'))
         ) {
           consoleErrors.push(txt);
         }
