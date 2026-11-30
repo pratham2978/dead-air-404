@@ -206,25 +206,24 @@ node scripts/run-all-tests.mjs https://dead-air-404.netlify.app
 
 ---
 
-## Commit Timeline (sprint window: 29 Nov 17:17 IST → 30 Nov 17:17 IST)
 
-| Commit | Timestamp (IST) | Message |
+| Commit | Message |
 |--------|-----------------|---------|
-| `c573102` | 29 Nov 20:40 | `phase 0: initialize repository and AI disclosure log` |
-| `b677c9f` | 29 Nov 20:42 | `phase 1: add 200/404 skeleton, host configs, and local HTTP 404 server` |
-| `d4eef5d` | 29 Nov 20:46 | `phase 2: add seeded generator, safety filter, did-you-mean, and hostile-path tests` |
-| `d9506a8` | 29 Nov 20:47 | `phase 3: add truthful static copy, noscript escape links, and real station pages` |
-| `180a20a` | 29 Nov 20:52 | `phase 4: craft bakelite cabinet CSS, self-hosted fonts, and Devanagari subset` |
-| `3775a5a` | 29 Nov 20:55 | `phase 5: add vector font, XY phosphor scope, tuning dial, real stations, and bleed` |
-| `0dbd9e2` | 29 Nov 20:56 | `phase 6: add WebAudio synthesizer and reduced-motion reveal workflow` |
-| `6bde983` | 29 Nov 20:58 | `phase 7: add Morse key, station log, PNG export, and EN/hi/mr i18n` |
-| `bd5ff8f` | 29 Nov 20:59 | `phase 8: add network-first service worker with true offline 404 status` |
-| `c4040c5` | 29 Nov 21:11 | `phase 9: complete accessibility, offline SW, and Lighthouse audit` |
-| `0f62579` | 29 Nov 21:11 | `phase 10: finalize README and AI disclosure log` |
-| `56bc3c1`–`7191b31` | 29 Nov 21:30–21:37 | `prompt-a: cinematic animation upgrade (6 commits)` |
-| `28ce976`–`c88c9bd` | 29 Nov 21:38–21:44 | `prompt-b: adversarial bug hunt — 10 bug-fix commits` |
-| `2c1b532` | 30 Nov 00:12 | `prompt-c: automated unit, fuzz, Playwright, axe, and perf suite` |
-| `0302203` | 30 Nov 00:57 | `prompt-d: verify Netlify deploy, live E2E pass, final docs` |
+| `c573102`  `phase 0: initialize repository and AI disclosure log` |
+| `b677c9f` `phase 1: add 200/404 skeleton, host configs, and local HTTP 404 server` |
+| `d4eef5d`  `phase 2: add seeded generator, safety filter, did-you-mean, and hostile-path tests` |
+| `d9506a8`  `phase 3: add truthful static copy, noscript escape links, and real station pages` |
+| `180a20a`  `phase 4: craft bakelite cabinet CSS, self-hosted fonts, and Devanagari subset` |
+| `3775a5a`  `phase 5: add vector font, XY phosphor scope, tuning dial, real stations, and bleed` |
+| `0dbd9e2`  `phase 6: add WebAudio synthesizer and reduced-motion reveal workflow` |
+| `6bde983`  `phase 7: add Morse key, station log, PNG export, and EN/hi/mr i18n` |
+| `bd5ff8f`  `phase 8: add network-first service worker with true offline 404 status` |
+| `c4040c5`  `phase 9: complete accessibility, offline SW, and Lighthouse audit` |
+| `0f62579`  `phase 10: finalize README and AI disclosure log` |
+| `56bc3c1`–`7191b31`  `prompt-a: cinematic animation upgrade (6 commits)` |
+| `28ce976`–`c88c9bd`  `prompt-b: adversarial bug hunt — 10 bug-fix commits` |
+| `2c1b532`  `prompt-c: automated unit, fuzz, Playwright, axe, and perf suite` |
+| `0302203`  `prompt-d: verify Netlify deploy, live E2E pass, final docs` |
 
 ---
 
